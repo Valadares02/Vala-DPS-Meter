@@ -1,8 +1,8 @@
 # Build outputs
 bin/
 obj/
-out/
-releases/
+/out/
+/releases/
 
 # IDE & editor files
 .idea/
@@ -21,8 +21,8 @@ releases/
 .origin-*
 origin-dps.ui.json
 origin-dps.ranking.queue.jsonl
-sessions/
-updates/
+/sessions/
+/updates/
 
 # OS files
 Thumbs.db
