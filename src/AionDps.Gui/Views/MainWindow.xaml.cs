@@ -186,6 +186,7 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 			ForceTopmost();
 			_dropWin?.ReassertTopmost();
 			_enemiesWin?.ReassertTopmost();
+			App.ReassertOpenPopupsTopmost();
 			UpdateClients();
 		};
 		_saveDebounce.Tick += (object? _, EventArgs _) =>
@@ -395,6 +396,7 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 		else
 		{
 			Win32.SetWindowPos(_hwnd, Win32.HWND_TOPMOST, 0, 0, 0, 0, 19u);
+			App.ReassertOpenPopupsTopmost();
 		}
 	}
 

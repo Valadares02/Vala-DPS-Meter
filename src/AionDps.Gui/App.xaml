@@ -241,6 +241,7 @@
       </Style>
       <Style x:Key="IconToggle" TargetType="{x:Type ToggleButton}" BasedOn="{StaticResource FollowFightChip}">
         <Setter Property="Foreground" Value="{DynamicResource FgFaint}" />
+        <Setter Property="Focusable" Value="False" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="{x:Type ToggleButton}">
@@ -253,10 +254,6 @@
                 </Trigger>
                 <Trigger Property="UIElement.IsMouseOver" Value="True">
                   <Setter TargetName="B" Value="{DynamicResource MenuHi}" Property="Border.Background" />
-                </Trigger>
-                <Trigger Property="UIElement.IsKeyboardFocused" Value="True">
-                  <Setter TargetName="B" Value="{DynamicResource MenuHi}" Property="Border.Background" />
-                  <Setter Value="{DynamicResource Accent}" Property="Foreground" />
                 </Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
@@ -308,6 +305,76 @@
         <Setter Property="Padding" Value="10,7" />
         <Setter Property="MaxWidth" Value="360" />
       </Style>
+      <Style x:Key="ThinThumb" TargetType="{x:Type Thumb}">
+        <Setter Property="FrameworkElement.OverridesDefaultStyle" Value="True" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="{x:Type Thumb}">
+              <Border Name="ThumbBar" Background="#4DFFFFFF" Margin="2,1" CornerRadius="2" />
+              <ControlTemplate.Triggers>
+                <Trigger Property="UIElement.IsMouseOver" Value="True">
+                  <Setter TargetName="ThumbBar" Property="Border.Background" Value="#88FFFFFF" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="HiddenRepeat" TargetType="{x:Type RepeatButton}">
+        <Setter Property="FrameworkElement.OverridesDefaultStyle" Value="True" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="{x:Type RepeatButton}">
+              <Border Background="#00FFFFFF" />
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="MeterScrollBar" TargetType="{x:Type ScrollBar}">
+        <Setter Property="FrameworkElement.OverridesDefaultStyle" Value="True" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Background" Value="#00FFFFFF" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="{x:Type ScrollBar}">
+              <Grid Background="#00FFFFFF">
+                <Track Name="PART_Track" IsDirectionReversed="True">
+                  <Track.Thumb>
+                    <Thumb Style="{StaticResource ThinThumb}" />
+                  </Track.Thumb>
+                  <Track.IncreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource HiddenRepeat}" />
+                  </Track.IncreaseRepeatButton>
+                  <Track.DecreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource HiddenRepeat}" />
+                  </Track.DecreaseRepeatButton>
+                </Track>
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="MeterScrollViewer" TargetType="{x:Type ScrollViewer}">
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="{x:Type ScrollViewer}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ScrollContentPresenter Name="PART_ScrollContentPresenter" Content="{TemplateBinding ContentControl.Content}" ContentTemplate="{TemplateBinding ContentControl.ContentTemplate}" CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}" Margin="{TemplateBinding Control.Padding}" />
+                <ScrollBar Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{TemplateBinding ScrollViewer.ScrollableHeight}" ViewportSize="{TemplateBinding ScrollViewer.ViewportHeight}" Visibility="{TemplateBinding ScrollViewer.ComputedVerticalScrollBarVisibility}" Style="{StaticResource MeterScrollBar}" Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}" />
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
       <Style x:Key="{x:Type ContextMenu}" TargetType="{x:Type ContextMenu}">
         <Setter Property="Foreground" Value="{DynamicResource Fg}" />
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
@@ -317,7 +384,7 @@
           <Setter.Value>
             <ControlTemplate TargetType="{x:Type ContextMenu}">
               <Border Background="{DynamicResource MenuBg}" BorderBrush="{DynamicResource MenuEdge}" BorderThickness="1" Padding="3" SnapsToDevicePixels="True" CornerRadius="{StaticResource ControlRadius}">
-                <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ScrollViewer Style="{StaticResource MeterScrollViewer}" MaxHeight="520" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                   <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
                 </ScrollViewer>
               </Border>
@@ -385,71 +452,6 @@
                   <Setter Property="UIElement.Opacity" Value="0.4" />
                 </Trigger>
               </ControlTemplate.Triggers>
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
-      <Style x:Key="ThinThumb" TargetType="{x:Type Thumb}">
-        <Setter Property="FrameworkElement.OverridesDefaultStyle" Value="True" />
-        <Setter Property="IsTabStop" Value="False" />
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="{x:Type Thumb}">
-              <Border Background="#59FFFFFF" Margin="2,0" CornerRadius="{StaticResource ControlRadius}" />
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
-      <Style x:Key="HiddenRepeat" TargetType="{x:Type RepeatButton}">
-        <Setter Property="FrameworkElement.OverridesDefaultStyle" Value="True" />
-        <Setter Property="Focusable" Value="False" />
-        <Setter Property="IsTabStop" Value="False" />
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="{x:Type RepeatButton}">
-              <Border Background="#00FFFFFF" />
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
-      <Style x:Key="MeterScrollBar" TargetType="{x:Type ScrollBar}">
-        <Setter Property="FrameworkElement.OverridesDefaultStyle" Value="True" />
-        <Setter Property="MinWidth" Value="0" />
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Width" Value="8" />
-        <Setter Property="Background" Value="#00FFFFFF" />
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="{x:Type ScrollBar}">
-              <Grid Background="#00FFFFFF">
-                <Track Name="PART_Track" IsDirectionReversed="True">
-                  <Track.Thumb>
-                    <Thumb Style="{StaticResource ThinThumb}" />
-                  </Track.Thumb>
-                  <Track.IncreaseRepeatButton>
-                    <RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource HiddenRepeat}" />
-                  </Track.IncreaseRepeatButton>
-                  <Track.DecreaseRepeatButton>
-                    <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource HiddenRepeat}" />
-                  </Track.DecreaseRepeatButton>
-                </Track>
-              </Grid>
-            </ControlTemplate>
-          </Setter.Value>
-        </Setter>
-      </Style>
-      <Style x:Key="MeterScrollViewer" TargetType="{x:Type ScrollViewer}">
-        <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="{x:Type ScrollViewer}">
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <ScrollContentPresenter Name="PART_ScrollContentPresenter" Content="{TemplateBinding ContentControl.Content}" ContentTemplate="{TemplateBinding ContentControl.ContentTemplate}" CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}" Margin="{TemplateBinding Control.Padding}" />
-                <ScrollBar Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{TemplateBinding ScrollViewer.ScrollableHeight}" ViewportSize="{TemplateBinding ScrollViewer.ViewportHeight}" Visibility="{TemplateBinding ScrollViewer.ComputedVerticalScrollBarVisibility}" Style="{StaticResource MeterScrollBar}" Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}" />
-              </Grid>
             </ControlTemplate>
           </Setter.Value>
         </Setter>

@@ -989,11 +989,17 @@ public sealed class OverlayViewModel : Notifier
 
 	public bool IsDummy5m => Last.DummyActive && Last.DummyTargetMs == 300000L;
 
-	public double TargetHpFrac => (Last.TargetHpPct <= 100) ? (Last.TargetHpPct / 100.0) : 0.0;
+	private bool ShowLiveTargetHp => Last.SelectedBossEncounter > 0 || (!Last.DummyActive && Last.Selection >= 0);
 
-	public bool HasTargetHpFill => Last.TargetHpPct <= 100 && Last.TargetHpPct > 0;
+	public double TargetHpFrac => ShowLiveTargetHp
+		? ((Last.TargetHpPct <= 100) ? (Last.TargetHpPct / 100.0) : 0.0)
+		: 1.0;
 
-	public string TargetHpTooltip => (Last.TargetHpPct <= 100) ? $"Target HP: {Last.TargetHpPct}%" : "Target HP: —";
+	public bool HasTargetHpFill => !ShowLiveTargetHp || (Last.TargetHpPct <= 100 && Last.TargetHpPct > 0);
+
+	public string TargetHpTooltip => ShowLiveTargetHp
+		? ((Last.TargetHpPct <= 100) ? $"Target HP: {Last.TargetHpPct}%" : "Target HP: —")
+		: (Last.DummyActive ? "Training Dummy" : "Session mode");
 
 	public double DummyProgressFrac => (!Last.DummyActive || Last.DummyTargetMs <= 0L)
 		? 0.0

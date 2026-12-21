@@ -978,6 +978,7 @@ public partial class DropWindow : Window, IComponentConnector
 		}
 		scroll = new ScrollViewer
 		{
+			Style = (Style)FindResource("MeterScrollViewer"),
 			Content = stackPanel2,
 			Focusable = false,
 			VerticalScrollBarVisibility = ScrollBarVisibility.Auto,

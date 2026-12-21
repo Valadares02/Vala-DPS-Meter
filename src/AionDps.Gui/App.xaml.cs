@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -36,6 +37,8 @@ public partial class App : Application
 		//IL_016f: Expected Obj, but got Unknown
 		PinInvariantFormatting();
 		FixInvariantGlobalizationVsWpf();
+		EventManager.RegisterClassHandler(typeof(ToolTip), ToolTip.OpenedEvent, new RoutedEventHandler(PromoteOpenedPopup));
+		EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler(PromoteOpenedPopup));
 		base.OnStartup(e);
 		if (e.Args.Length == 2 && e.Args[0] == "--apply-update")
 		{
@@ -369,6 +372,40 @@ public partial class App : Application
 		}
 		_instance?.Dispose();
 		base.OnExit(e);
+	}
+
+	internal static void ReassertOpenPopupsTopmost()
+	{
+		if (Win32.IsScreenCaptureActive())
+		{
+			return;
+		}
+		foreach (object item in PresentationSource.CurrentSources)
+		{
+			if (item is HwndSource hs && hs.Handle != IntPtr.Zero && hs.RootVisual is Window w && w.IsVisible && w.Topmost && w.Owner != null)
+			{
+				Win32.SetWindowPos(hs.Handle, Win32.HWND_TOPMOST, 0, 0, 0, 0, 19u);
+			}
+		}
+		foreach (object item in PresentationSource.CurrentSources)
+		{
+			if (item is HwndSource hs && hs.Handle != IntPtr.Zero && hs.RootVisual is FrameworkElement fe && fe.IsVisible && fe.GetType().Name == "PopupRoot")
+			{
+				Win32.SetWindowPos(hs.Handle, Win32.HWND_TOPMOST, 0, 0, 0, 0, 19u);
+			}
+		}
+	}
+
+	private static void PromoteOpenedPopup(object sender, RoutedEventArgs e)
+	{
+		if (Win32.IsScreenCaptureActive())
+		{
+			return;
+		}
+		if (sender is DependencyObject d && PresentationSource.FromDependencyObject(d) is HwndSource hs && hs.Handle != IntPtr.Zero)
+		{
+			Win32.SetWindowPos(hs.Handle, Win32.HWND_TOPMOST, 0, 0, 0, 0, 19u);
+		}
 	}
 
 	private static string Usage()

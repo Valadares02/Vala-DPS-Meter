@@ -86,6 +86,7 @@ internal sealed class UpdatesWindow : Window
 		notesText.SetResourceReference(TextBlock.ForegroundProperty, "FgSoft");
 		ScrollViewer notesScroll = new ScrollViewer
 		{
+			Style = (Style)FindResource("MeterScrollViewer"),
 			VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
 			HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
 			MaxHeight = 140.0,
