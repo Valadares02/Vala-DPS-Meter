@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+<resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>1.3</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader><data name="ItemFallback" xml:space="preserve"><value>item {0}</value></data>
+  <data name="SkillFallback" xml:space="preserve"><value>skill#{0}</value></data>
+  <data name="DiscordSummary" xml:space="preserve"><value>{0} raid{1}   {2} {3}
+</value></data>
+  <data name="Damage" xml:space="preserve"><value>Damage</value></data>
+  <data name="ElyShort" xml:space="preserve"><value>ely</value></data>
+  <data name="Everything" xml:space="preserve"><value>Everything</value></data>
+  <data name="SharedSuffix" xml:space="preserve"><value> (shared)</value></data>
+  <data name="DpsSuffix" xml:space="preserve"><value> dps</value></data>
+  <data name="NoFight" xml:space="preserve"><value>No fight</value></data>
+  <data name="PvpOnly" xml:space="preserve"><value>PVP only</value></data>
+  <data name="Unnamed" xml:space="preserve"><value>Unnamed</value></data>
+  <data name="Unknown" xml:space="preserve"><value>unknown</value></data>
+  <data name="AutoAttack" xml:space="preserve"><value>Auto Attack</value></data>
+  <data name="OtherShort" xml:space="preserve"><value>other</value></data>
+  <data name="HealingSuffix" xml:space="preserve"><value> heal</value></data>
+  <data name="Dps" xml:space="preserve"><value>DPS</value></data>
+  <data name="Hps" xml:space="preserve"><value>HPS</value></data>
+  <data name="Pet" xml:space="preserve"><value>pet</value></data>
+  <data name="You" xml:space="preserve"><value>You</value></data>
+  <data name="Procs" xml:space="preserve"><value>Unassigned procs</value></data>
+  <data name="PlayerOne" xml:space="preserve"><value>player</value></data>
+  <data name="DamageSuffix" xml:space="preserve"><value> dmg</value></data>
+  <data name="HpsSuffix" xml:space="preserve"><value> hps</value></data>
+  <data name="PlayerMany" xml:space="preserve"><value>players</value></data>
+  <data name="PlayerHeading" xml:space="preserve"><value>Player</value></data>
+  <data name="AsmoShort" xml:space="preserve"><value>asmo</value></data>
+  <data name="HealExportTag" xml:space="preserve"><value> [Heal]</value></data>
+  <data name="UnknownTarget" xml:space="preserve"><value>Unknown target</value></data>
+  <data name="ShareHeading" xml:space="preserve"><value>Share</value></data>
+  <data name="NoFightYet" xml:space="preserve"><value>(no fight yet)</value></data>
+  <data name="HealMode" xml:space="preserve"><value>Heal</value></data>
+  <data name="Healing" xml:space="preserve"><value>Healing</value></data>
+  <data name="DamageTaken" xml:space="preserve"><value>Taken</value></data>
+  <data name="Dtps" xml:space="preserve"><value>DTPS</value></data>
+  <data name="TakenSuffix" xml:space="preserve"><value> taken</value></data>
+  <data name="DtpsSuffix" xml:space="preserve"><value> dtps</value></data>
+  <data name="TakenExportTag" xml:space="preserve"><value> [Taken]</value></data>
+  <data name="EstimatedSuffix" xml:space="preserve"><value> (estimated)</value></data>
+  </root>

@@ -1,0 +1,519 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+<resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>1.3</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader><data name="LootSort" xml:space="preserve"><value>Sort items</value></data>
+  <data name="LootItem" xml:space="preserve"><value>Item</value></data>
+  <data name="LootDone" xml:space="preserve"><value>Done</value></data>
+  <data name="LootSearch" xml:space="preserve"><value>Search items</value></data>
+  <data name="NoMatchingFights" xml:space="preserve"><value>No matching fights</value></data>
+  <data name="ResetMeterWipeEverything" xml:space="preserve"><value>Reset meter (wipe everything)</value></data>
+  <data name="EveryonePassed" xml:space="preserve"><value>Everyone passed</value></data>
+  <data name="KinahXpAndAbyssPointsGained" xml:space="preserve"><value>Kinah, XP and abyss points gained</value></data>
+  <data name="FightHistory" xml:space="preserve"><value>Fight history - newest first</value></data>
+  <data name="ThisOriginDpsDownloadIsIncompleteDownloadItAgain" xml:space="preserve"><value>This Vala DPS download is incomplete. Download it again.</value></data>
+  <data name="UpdateIdle" xml:space="preserve"><value>Check for a newer version.</value></data>
+  <data name="LootRollResults" xml:space="preserve"><value>Roll results</value></data>
+  <data name="TargetsCount" xml:space="preserve"><value>Targets: {0}/5</value></data>
+  <data name="ScreenPosition" xml:space="preserve"><value>SCREEN POSITION</value></data>
+  <data name="ConnectionReady" xml:space="preserve"><value>Connected</value></data>
+  <data name="LootNoRoll" xml:space="preserve"><value>No roll recorded for this item.</value></data>
+  <data name="EstimatedHealingDetail" xml:space="preserve"><value>Healing with an estimated source: {0}.</value></data>
+  <data name="AboutDescription" xml:space="preserve"><value>DPS and healing meter for Aion Origin</value></data>
+  <data name="TheLootSinceResetItemByItem" xml:space="preserve"><value>The loot since Reset, item by item</value></data>
+  <data name="Elyos0" xml:space="preserve"><value>Elyos ({0})</value></data>
+  <data name="AllSession" xml:space="preserve"><value>Current Session</value></data>
+  <data name="Expand" xml:space="preserve"><value>Expand</value></data>
+  <data name="CopySectionIcon" xml:space="preserve"><value>📋</value></data>
+  <data name="LootTypes" xml:space="preserve"><value>{0} types</value></data>
+  <data name="LootSince" xml:space="preserve"><value>Since {0:HH:mm}</value></data>
+  <data name="LootItems" xml:space="preserve"><value>{0} items</value></data>
+  <data name="FitHeightToRows" xml:space="preserve"><value>Fit height to players</value></data>
+  <data name="SessionState" xml:space="preserve"><value>SESSION</value></data>
+  <data name="ConfirmResetAction" xml:space="preserve"><value>Reset meter</value></data>
+  <data name="Fabled" xml:space="preserve"><value>Fabled</value></data>
+  <data name="ConnectionWaiting" xml:space="preserve"><value>Waiting for game</value></data>
+  <data name="SessionSectionIcon" xml:space="preserve"><value>⏱</value></data>
+  <data name="LootApLost" xml:space="preserve"><value>{0} AP lost</value></data>
+  <data name="Superior" xml:space="preserve"><value>Superior</value></data>
+  <data name="OriginWebsiteOpenFailed" xml:space="preserve"><value>Could not open the Origin Aion website.</value></data>
+  <data name="Damage" xml:space="preserve"><value>damage</value></data>
+  <data name="PlayersInCopy" xml:space="preserve"><value>Players in copy</value></data>
+  <data name="LootGrades" xml:space="preserve"><value>Grades</value></data>
+  <data name="ClickThrough" xml:space="preserve"><value>Click-through</value></data>
+  <data name="NewFight" xml:space="preserve"><value>New fight.</value></data>
+  <data name="OriginDpsHitAnErrorAndHasToClose0Details1" xml:space="preserve"><value>Vala DPS hit an error and has to close.
+
+{0}
+
+Details: {1}</value></data>
+  <data name="Preview0" xml:space="preserve"><value>Preview {0}</value></data>
+  <data name="Asmodian" xml:space="preserve"><value>Asmodian</value></data>
+  <data name="LootGained" xml:space="preserve"><value>Gained</value></data>
+  <data name="MaxHit" xml:space="preserve"><value>max hit</value></data>
+  <data name="ClipboardError0X0X8" xml:space="preserve"><value>Clipboard error 0x{0:X8}.</value></data>
+  <data name="Mythic" xml:space="preserve"><value>Mythic</value></data>
+  <data name="StigmaShards" xml:space="preserve"><value>Stigma shards</value></data>
+  <data name="LiveState" xml:space="preserve"><value>LIVE ENCOUNTER</value></data>
+  <data name="LootShowItems" xml:space="preserve"><value>Show items</value></data>
+  <data name="InstallDinput8Dll" xml:space="preserve"><value>Install the Vala DPS module?</value></data>
+  <data name="Bosses" xml:space="preserve"><value>Bosses</value></data>
+  <data name="LiveFight" xml:space="preserve"><value>Live: {0}</value></data>
+  <data name="BrandOrigin" xml:space="preserve"><value>Vala</value></data>
+  <data name="LootNoMatching" xml:space="preserve"><value>No matching items</value></data>
+  <data name="UpdateCheckFailed" xml:space="preserve"><value>Could not check for updates. Please try again later.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="FilterClassShortWarrior" xml:space="preserve"><value>WA</value></data>
+  <data name="ApplicationVersion" xml:space="preserve"><value>v{0}</value></data>
+  <data name="Client" xml:space="preserve"><value>Client</value></data>
+  <data name="NotificationMessageLimit" xml:space="preserve"><value>Visible messages</value></data>
+  <data name="PacketRecordingRequiresInternalBuild" xml:space="preserve"><value>Packet recording requires an internal diagnostics build.</value></data>
+  <data name="Items2" xml:space="preserve"><value>Items ▴</value></data>
+  <data name="ResetConfirmTitle" xml:space="preserve"><value>Reset meter?</value></data>
+  <data name="Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Someone" xml:space="preserve"><value>Someone</value></data>
+  <data name="Dodged0Parried1Resisted2Of3Swings" xml:space="preserve"><value>dodged {0}, parried {1}, resisted {2} of {3} swings</value></data>
+  <data name="0Passed" xml:space="preserve"><value>{0} passed</value></data>
+  <data name="ClearSearch" xml:space="preserve"><value>Clear search</value></data>
+  <data name="Louder" xml:space="preserve"><value>Louder</value></data>
+  <data name="Show0Items" xml:space="preserve"><value>Show {0} items</value></data>
+  <data name="Paralysis" xml:space="preserve"><value>Paralysis</value></data>
+  <data name="BrandDps" xml:space="preserve"><value>DPS</value></data>
+  <data name="FilterClassCleric" xml:space="preserve"><value>Cleric</value></data>
+  <data name="IntegrationSection" xml:space="preserve"><value>GAME &amp; APPLICATION</value></data>
+  <data name="CopyThisFightSRankingToTheClipboard" xml:space="preserve"><value>Copy this fight's ranking to the clipboard</value></data>
+  <data name="AllClassesCompact" xml:space="preserve"><value>Classes</value></data>
+  <data name="KillScreenNotification" xml:space="preserve"><value>Kill screen notification</value></data>
+  <data name="Timeline" xml:space="preserve"><value>Timeline</value></data>
+  <data name="FightPickerTooltip" xml:space="preserve"><value>Choose a fight or session total</value></data>
+  <data name="Targets" xml:space="preserve"><value>Filter encounter categories</value></data>
+  <data name="ClickForThePerSkillBreakdown" xml:space="preserve"><value>Click for the per-skill breakdown</value></data>
+  <data name="Killed" xml:space="preserve"><value>killed</value></data>
+  <data name="SessionTotals" xml:space="preserve"><value>Session totals</value></data>
+  <data name="LootGradesHint" xml:space="preserve"><value>Choose which grades to show.</value></data>
+  <data name="SessionSection" xml:space="preserve"><value>SESSION</value></data>
+  <data name="KilledBy" xml:space="preserve"><value>killed by</value></data>
+  <data name="MyAllianceSPickupsMineIncluded" xml:space="preserve"><value>My alliance's pickups, mine included</value></data>
+  <data name="NewSessionAction" xml:space="preserve"><value>New session</value></data>
+  <data name="Heroic" xml:space="preserve"><value>Heroic</value></data>
+  <data name="HealingTab" xml:space="preserve"><value>Healing</value></data>
+  <data name="LootClassUnknown" xml:space="preserve"><value>Class not known yet</value></data>
+  <data name="NewFightKeepHistory" xml:space="preserve"><value>New fight (keep history)</value></data>
+  <data name="LootListView" xml:space="preserve"><value>List view</value></data>
+  <data name="TargetsTooltip" xml:space="preserve"><value>Filter the fight history by target category; ranking totals stay unchanged.</value></data>
+  <data name="SelectedFight" xml:space="preserve"><value>#{0} {1}</value></data>
+  <data name="Defeated" xml:space="preserve"><value>defeated</value></data>
+  <data name="NoFight" xml:space="preserve"><value>No fight yet</value></data>
+  <data name="AttachedNoEntitiesYet" xml:space="preserve"><value>Attached, no entities yet.</value></data>
+  <data name="LootHideItems" xml:space="preserve"><value>Hide items</value></data>
+  <data name="Quieter" xml:space="preserve"><value>Quieter</value></data>
+  <data name="FilterClassGunner" xml:space="preserve"><value>Gunner</value></data>
+  <data name="Volume" xml:space="preserve"><value>VOLUME</value></data>
+  <data name="RankByHealingAndHps" xml:space="preserve"><value>Rank by observed healing and HPS</value></data>
+  <data name="SortByKD" xml:space="preserve"><value>Sort by K/D</value></data>
+  <data name="0Of1InAll" xml:space="preserve"><value>{0} of {1} in all</value></data>
+  <data name="InstalledRestartAion" xml:space="preserve"><value>Installed. Restart Aion.</value></data>
+  <data name="ExcludeMobsFromCopy" xml:space="preserve"><value>Exclude mobs from copy</value></data>
+  <data name="PanelOpacity0" xml:space="preserve"><value>Panel opacity {0}%</value></data>
+  <data name="ResetMeter" xml:space="preserve"><value>Reset meter</value></data>
+  <data name="ShowOtherKills" xml:space="preserve"><value>Show other kills</value></data>
+  <data name="Target" xml:space="preserve"><value>target</value></data>
+  <data name="FilterClassArtist" xml:space="preserve"><value>Artist</value></data>
+  <data name="Silence" xml:space="preserve"><value>Silence</value></data>
+  <data name="MyGodstoneProcs" xml:space="preserve"><value>MY GODSTONE PROCS</value></data>
+  <data name="SettingOff" xml:space="preserve"><value>Off</value></data>
+  <data name="NewSession" xml:space="preserve"><value>New session.</value></data>
+  <data name="DragTheKillPopupToWhereYouWantIt" xml:space="preserve"><value>Drag the kill popup to where you want it</value></data>
+  <data name="LootItemsHeading" xml:space="preserve"><value>Items</value></data>
+  <data name="MetricUnavailable" xml:space="preserve"><value>-</value></data>
+  <data name="Roll01" xml:space="preserve"><value>Roll - {0} - {1}</value></data>
+  <data name="Roll02" xml:space="preserve"><value>Roll - {0}</value></data>
+  <data name="RankByDamageAndDps" xml:space="preserve"><value>Rank by damage and DPS</value></data>
+  <data name="SkillMissSummary" xml:space="preserve"><value>, Missed: {0}</value></data>
+  <data name="SessionChoice" xml:space="preserve"><value>Session {0} - Time: {1} - DMG: {2} - Fights: {3}</value></data>
+  <data name="Alliance" xml:space="preserve"><value>Alliance</value></data>
+  <data name="Skills" xml:space="preserve"><value>Skills</value></data>
+  <data name="FilterClassChanter" xml:space="preserve"><value>Chanter</value></data>
+  <data name="KillsAndDeathsThisRunNewestFirst" xml:space="preserve"><value>kills and deaths this run, newest first</value></data>
+  <data name="FollowFightLabel" xml:space="preserve"><value>Follow fight</value></data>
+  <data name="SourceFinished" xml:space="preserve"><value>Source finished.</value></data>
+  <data name="AllClasses" xml:space="preserve"><value>All classes</value></data>
+  <data name="Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="NoDamageRecorded" xml:space="preserve"><value>No damage recorded yet.</value></data>
+  <data name="MeasurementQualityDetail" xml:space="preserve"><value>Damage in the selected fight/session: confirmed {0}, estimated {1}, unassigned {2}.
+Unassigned healing in the selected session: {3}. Estimated healing sources in this view: {4}.
+Healing is the amount observed in packets. Effective healing and overheal are unavailable.
+Capture diagnostics: lost {5}, unparsed {6}, truncated {7}.
+New reports with uncertain attribution or incomplete capture are withheld from ranking uploads.</value></data>
+  <data name="ShowEveryoneOrOnlyYourAllianceParty" xml:space="preserve"><value>Show everyone, or only your alliance / party</value></data>
+  <data name="PlayerCountOne" xml:space="preserve"><value>{0} player</value></data>
+  <data name="PetOwnerUnknown" xml:space="preserve"><value> (pet, owner unknown)</value></data>
+  <data name="FilterClassSorcerer" xml:space="preserve"><value>Sorcerer</value></data>
+  <data name="KdColumn" xml:space="preserve"><value>K/D</value></data>
+  <data name="FilterClassShortTemplar" xml:space="preserve"><value>TE</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>Update available</value></data>
+  <data name="AppearanceSection" xml:space="preserve"><value>APPEARANCE</value></data>
+  <data name="LootTotalCollected" xml:space="preserve"><value>Total collected</value></data>
+  <data name="PlayerCountMany" xml:space="preserve"><value>{0} players</value></data>
+  <data name="UpdateChecking" xml:space="preserve"><value>Checking for updates...</value></data>
+  <data name="DrewWith" xml:space="preserve"><value>drew with</value></data>
+  <data name="LootPerHour" xml:space="preserve"><value>Per hour</value></data>
+  <data name="FollowFight" xml:space="preserve"><value>Follow</value></data>
+  <data name="Compact" xml:space="preserve"><value>Compact</value></data>
+  <data name="MaximumVisibleRows" xml:space="preserve"><value>Visible players</value></data>
+  <data name="AboutTitle" xml:space="preserve"><value>Vala DPS - about</value></data>
+  <data name="FilterClassWarrior" xml:space="preserve"><value>Warrior</value></data>
+  <data name="AlreadyInstalled0" xml:space="preserve"><value>Already installed.
+
+{0}</value></data>
+  <data name="Somebody" xml:space="preserve"><value>Somebody</value></data>
+  <data name="FilterClassAethertech" xml:space="preserve"><value>Aethertech</value></data>
+  <data name="MeterModuleVerificationFailed" xml:space="preserve"><value>Could not verify the Vala DPS module. Close Aion and reinstall the module.</value></data>
+  <data name="FilterClassPriest" xml:space="preserve"><value>Priest</value></data>
+  <data name="LootResetCopy" xml:space="preserve"><value>Clear loot and gain counters and start a new timer. Combat history is kept.</value></data>
+  <data name="AllTargets" xml:space="preserve"><value>All targets</value></data>
+  <data name="Detailed" xml:space="preserve"><value>Detailed</value></data>
+  <data name="ClipboardBusyAnotherProgramIsHoldingItClickCopyAgain" xml:space="preserve"><value>Clipboard busy - another program is holding it. Click Copy again.</value></data>
+  <data name="FilterClassShortSpiritmaster" xml:space="preserve"><value>SM</value></data>
+  <data name="FilterClassRanger" xml:space="preserve"><value>Ranger</value></data>
+  <data name="Damage2" xml:space="preserve"><value>Damage</value></data>
+  <data name="0InAll" xml:space="preserve"><value>{0} in all</value></data>
+  <data name="0N0Ap2" xml:space="preserve"><value>+{0:N0} AP</value></data>
+  <data name="Installed" xml:space="preserve"><value>Installed.</value></data>
+  <data name="NotAttached" xml:space="preserve"><value>not attached</value></data>
+  <data name="LootOneType" xml:space="preserve"><value>1 type</value></data>
+  <data name="LootOneItem" xml:space="preserve"><value>1 item</value></data>
+  <data name="UpdatePreparing" xml:space="preserve"><value>Preparing to restart...</value></data>
+  <data name="LootGridView" xml:space="preserve"><value>Grid view</value></data>
+  <data name="FilterClassShortRanger" xml:space="preserve"><value>RA</value></data>
+  <data name="Numbers" xml:space="preserve"><value>Numbers</value></data>
+  <data name="PickYourAionClientFolder" xml:space="preserve"><value>Pick your Aion client folder</value></data>
+  <data name="SelectClassFilter" xml:space="preserve"><value>Class: {0}</value></data>
+  <data name="ResetConfirmBody" xml:space="preserve"><value>This clears all sessions, encounter history, Loot items and gains. This cannot be undone.</value></data>
+  <data name="Default" xml:space="preserve"><value>Default</value></data>
+  <data name="FilterClassShortPriest" xml:space="preserve"><value>PR</value></data>
+  <data name="TotalsLine" xml:space="preserve"><value>{0} total - {1} {2}</value></data>
+  <data name="Symbol76" xml:space="preserve"><value>{0}%</value></data>
+  <data name="Symbol77" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Symbol78" xml:space="preserve"><value>{0} ready</value></data>
+  <data name="Symbol79" xml:space="preserve"><value> ({0} asmo, {1} ely)</value></data>
+  <data name="Symbol82" xml:space="preserve"><value>{0:N0} packets lost.</value></data>
+  <data name="Symbol81" xml:space="preserve"><value> ({0} ely)</value></data>
+  <data name="Symbol80" xml:space="preserve"><value> ({0} asmo)</value></data>
+  <data name="Symbol98" xml:space="preserve"><value>✕</value></data>
+  <data name="PickClient" xml:space="preserve"><value>Pick client</value></data>
+  <data name="LootSortName" xml:space="preserve"><value>Name</value></data>
+  <data name="WaitingForTheGame" xml:space="preserve"><value>Waiting for the game.</value></data>
+  <data name="FilterClassShortScout" xml:space="preserve"><value>SC</value></data>
+  <data name="Discord" xml:space="preserve"><value>Discord</value></data>
+  <data name="OriginDpsDrop" xml:space="preserve"><value>Vala DPS - drop</value></data>
+  <data name="OriginDpsKill" xml:space="preserve"><value>Vala DPS - kill</value></data>
+  <data name="PastSessions" xml:space="preserve"><value>Past sessions</value></data>
+  <data name="NameColumn" xml:space="preserve"><value>Player</value></data>
+  <data name="0Items1PickedUp" xml:space="preserve"><value>{0} items, {1} picked up</value></data>
+  <data name="SettingOn" xml:space="preserve"><value>On</value></data>
+  <data name="UpdateInstallFailed" xml:space="preserve"><value>Could not update. Close this window or try again.</value></data>
+  <data name="LootResetTitle" xml:space="preserve"><value>Reset Loot?</value></data>
+  <data name="AlreadyInstalled" xml:space="preserve"><value>Already installed.</value></data>
+  <data name="FilterClassEngineer" xml:space="preserve"><value>Engineer</value></data>
+  <data name="0" xml:space="preserve"><value>{0} %</value></data>
+  <data name="AionIsRunningCloseTheGameThenClickInstall" xml:space="preserve"><value>Aion is running. Close the game, then click Install.</value></data>
+  <data name="FightChoice" xml:space="preserve"><value>#{0} {1} - Time: {2} - DMG: {3}</value></data>
+  <data name="01" xml:space="preserve"><value>{0}
+
+{1}</value></data>
+  <data name="Me" xml:space="preserve"><value>Me</value></data>
+  <data name="KD" xml:space="preserve"><value>K/D</value></data>
+  <data name="X0" xml:space="preserve"><value>   x{0}</value></data>
+  <data name="Xp" xml:space="preserve"><value>XP</value></data>
+  <data name="CopySection" xml:space="preserve"><value>COPY &amp; EXPORT</value></data>
+  <data name="Players" xml:space="preserve"><value>Players</value></data>
+  <data name="AppearanceSectionIcon" xml:space="preserve"><value>🎨</value></data>
+  <data name="CancelAction" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ActorHealingQuality" xml:space="preserve"><value>Observed healing: {0}. Effective healing and overheal are unavailable.</value></data>
+  <data name="LootNoGradesAction" xml:space="preserve"><value>None</value></data>
+  <data name="LootAllGradesAction" xml:space="preserve"><value>All</value></data>
+  <data name="FilterClassScout" xml:space="preserve"><value>Scout</value></data>
+  <data name="0N0Ap" xml:space="preserve"><value>   +{0:N0} AP</value></data>
+  <data name="0Lost" xml:space="preserve"><value>-{0} lost</value></data>
+  <data name="MobsKilled" xml:space="preserve"><value>Mobs killed</value></data>
+  <data name="LootSortQuantity" xml:space="preserve"><value>Quantity</value></data>
+  <data name="EliteMobs" xml:space="preserve"><value>Elite</value></data>
+  <data name="0X1" xml:space="preserve"><value>{0} x{1}</value></data>
+  <data name="Pvp" xml:space="preserve"><value>PvP</value></data>
+  <data name="Pet" xml:space="preserve"><value> (pet)</value></data>
+  <data name="You" xml:space="preserve"><value>you</value></data>
+  <data name="Elyos" xml:space="preserve"><value>Elyos</value></data>
+  <data name="About" xml:space="preserve"><value>About</value></data>
+  <data name="Blind" xml:space="preserve"><value>Blind</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Class" xml:space="preserve"><value>Class</value></data>
+  <data name="Crit2" xml:space="preserve"><value>CRIT</value></data>
+  <data name="Items" xml:space="preserve"><value>Items ▾</value></data>
+  <data name="Large" xml:space="preserve"><value>Large</value></data>
+  <data name="OriginWebsiteLabel" xml:space="preserve"><value></value></data>
+  <data name="Kinah" xml:space="preserve"><value>Kinah</value></data>
+  <data name="Hits2" xml:space="preserve"><value>HITS</value></data>
+  <data name="Heal0" xml:space="preserve"><value>heal {0}</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Ready" xml:space="preserve"><value>ready</value></data>
+  <data name="Roll0" xml:space="preserve"><value>Roll {0}</value></data>
+  <data name="Skill" xml:space="preserve"><value>skill</value></data>
+  <data name="Small" xml:space="preserve"><value>Small</value></data>
+  <data name="Share" xml:space="preserve"><value>Share</value></data>
+  <data name="Party" xml:space="preserve"><value>Party</value></data>
+  <data name="NoPvpYet" xml:space="preserve"><value>No PvP yet.</value></data>
+  <data name="SearchFights" xml:space="preserve"><value>Search fights by name or number</value></data>
+  <data name="AvoidanceDetail" xml:space="preserve"><value>dodged {0}, parried {1}, resisted {2} of {3} swings</value></data>
+  <data name="GreenConnectedToAClientGreyNotConnected" xml:space="preserve"><value>Green = connected to a client. Grey = not connected.</value></data>
+  <data name="WindowSection" xml:space="preserve"><value>WINDOW</value></data>
+  <data name="FilterClassShortCleric" xml:space="preserve"><value>CL</value></data>
+  <data name="Exact1842551" xml:space="preserve"><value>Exact (1,842,551)</value></data>
+  <data name="ObservedHealingNotice" xml:space="preserve"><value>Observed healing - effective / overheal unavailable</value></data>
+  <data name="MyPartySPickupsMineIncluded" xml:space="preserve"><value>My party's pickups, mine included</value></data>
+  <data name="DamageModeTooltip" xml:space="preserve"><value>Show damage and DPS</value></data>
+  <data name="UpdatesTitle" xml:space="preserve"><value>Updates</value></data>
+  <data name="TargetsAll" xml:space="preserve"><value>Targets: all</value></data>
+  <data name="FilterClassShortArtist" xml:space="preserve"><value>AR</value></data>
+  <data name="LootSelectedGrades" xml:space="preserve"><value>Grades ({0}/{1})</value></data>
+  <data name="HealModeTooltip" xml:space="preserve"><value>Show observed healing and HPS for the selected fight. Effective healing and overheal are unavailable.</value></data>
+  <data name="KillCountMany" xml:space="preserve"><value>   {0} kills</value></data>
+  <data name="Eternal" xml:space="preserve"><value>Eternal</value></data>
+  <data name="FilterClassSpiritmaster" xml:space="preserve"><value>Spiritmaster</value></data>
+  <data name="Collapse" xml:space="preserve"><value>Collapse</value></data>
+  <data name="Minimize" xml:space="preserve"><value>Minimize</value></data>
+  <data name="FilterClassShortGunner" xml:space="preserve"><value>GU</value></data>
+  <data name="FilterClassShortChanter" xml:space="preserve"><value>CH</value></data>
+  <data name="MeasurementDetails" xml:space="preserve"><value>Measurement details</value></data>
+  <data name="LootWinnerSymbol" xml:space="preserve"><value>♛</value></data>
+  <data name="OriginDpsNotifications" xml:space="preserve"><value>Vala DPS - notifications</value></data>
+  <data name="FilterClassMage" xml:space="preserve"><value>Mage</value></data>
+  <data name="FilterClassBard" xml:space="preserve"><value>Bard</value></data>
+  <data name="IncompleteCaptureNotice" xml:space="preserve"><value>Capture incomplete - see details</value></data>
+  <data name="LogTruncatedOnlyTheFirst400SwingsAreKept" xml:space="preserve"><value>log truncated - only the first 400 swings are kept</value></data>
+  <data name="LootCollectedBy" xml:space="preserve"><value>Collected by</value></data>
+  <data name="CopiedPlayerOne" xml:space="preserve"><value>Copied {0} {1}player.</value></data>
+  <data name="Notifications" xml:space="preserve"><value>Notifications</value></data>
+  <data name="FilterClassShortGladiator" xml:space="preserve"><value>GL</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="LastEncounterState" xml:space="preserve"><value>LAST ENCOUNTER</value></data>
+  <data name="ResetWindowPosition" xml:space="preserve"><value>Reset window position</value></data>
+  <data name="LootItemDetails" xml:space="preserve"><value>Item details</value></data>
+  <data name="FightDuration" xml:space="preserve"><value>Duration</value></data>
+  <data name="ConnectionLive" xml:space="preserve"><value>In combat</value></data>
+  <data name="ShowOverlay" xml:space="preserve"><value>Show overlay</value></data>
+  <data name="SkillCombatSummary" xml:space="preserve"><value>Hits: {0}, Crit: {1}, Max: {2}</value></data>
+  <data name="OriginDpsDetails" xml:space="preserve"><value>Vala DPS - details</value></data>
+  <data name="CommonMobs" xml:space="preserve"><value>Common</value></data>
+  <data name="EstimatedDamageDetail" xml:space="preserve"><value>Estimated damage: {0}.</value></data>
+  <data name="FightHistoryCount" xml:space="preserve"><value>ENCOUNTER HISTORY - {0}</value></data>
+  <data name="FilterClassShortAssassin" xml:space="preserve"><value>AS</value></data>
+  <data name="EndThisSessionAndStartANewOneTheOldOneStaysInTheList" xml:space="preserve"><value>End this session and start a new one - the old one stays in the list</value></data>
+  <data name="FilterClassAssassin" xml:space="preserve"><value>Assassin</value></data>
+  <data name="LootViewActive" xml:space="preserve"><value>Selected</value></data>
+  <data name="LootExperience" xml:space="preserve"><value>Experience</value></data>
+  <data name="LootAllGrades" xml:space="preserve"><value>All grades</value></data>
+  <data name="SaveHere" xml:space="preserve"><value>Save here</value></data>
+  <data name="Opacity" xml:space="preserve"><value>Opacity</value></data>
+  <data name="RollPassed" xml:space="preserve"><value>Pass</value></data>
+  <data name="ActorUnassignedQuality" xml:space="preserve"><value>Unassigned damage: {0}. No player source is known.</value></data>
+  <data name="UpdateDownloading" xml:space="preserve"><value>Downloading update...</value></data>
+  <data name="NotificationMessageLimitHint" xml:space="preserve"><value>Maximum messages shown at once. New messages replace the oldest when the limit is reached.</value></data>
+  <data name="DamageTab" xml:space="preserve"><value>Damage</value></data>
+  <data name="Asmodian0" xml:space="preserve"><value>Asmodian ({0})</value></data>
+  <data name="LootHeading" xml:space="preserve"><value>Loot</value></data>
+  <data name="AionIsRunningButThisClientIsNotPatched" xml:space="preserve"><value>Waiting for the Vala DPS module. If this continues, check the game folder in Settings and restart Aion.</value></data>
+  <data name="LootNoGrades" xml:space="preserve"><value>No grades</value></data>
+  <data name="OnlyWhatIPickedUp" xml:space="preserve"><value>Only what I picked up</value></data>
+  <data name="AppName" xml:space="preserve"><value>Vala DPS</value></data>
+  <data name="AppSize" xml:space="preserve"><value>App size</value></data>
+  <data name="LootDetailsArrow" xml:space="preserve"><value>›</value></data>
+  <data name="FilterClassShortEngineer" xml:space="preserve"><value>EN</value></data>
+  <data name="FilterClassTemplar" xml:space="preserve"><value>Templar</value></data>
+  <data name="LootResetCounters" xml:space="preserve"><value>Reset counters</value></data>
+  <data name="FilterClassShortSorcerer" xml:space="preserve"><value>SO</value></data>
+  <data name="LootViewInactive" xml:space="preserve"><value>Not selected</value></data>
+  <data name="OriginDpsIsAlreadyRunning" xml:space="preserve"><value>Vala DPS is already running.</value></data>
+  <data name="UpdateDownloadRestart" xml:space="preserve"><value>Update and restart</value></data>
+  <data name="StartCountingFromZero" xml:space="preserve"><value>Start counting from zero</value></data>
+  <data name="HideOverlay" xml:space="preserve"><value>Hide overlay</value></data>
+  <data name="MeterReset" xml:space="preserve"><value>Meter reset.</value></data>
+  <data name="AbyssPoints" xml:space="preserve"><value>Abyss points</value></data>
+  <data name="UnassignedHealingNotice" xml:space="preserve"><value>Unassigned healing in session: {0}</value></data>
+  <data name="WhomThisPlayerKilledAndWhoKilledThemThisRun" xml:space="preserve"><value>Whom this player killed, and who killed them, this run</value></data>
+  <data name="NoHealingRecorded" xml:space="preserve"><value>No healing recorded yet.</value></data>
+  <data name="TwoGameClientsAreRunningPickWhichOneTheMeterReads" xml:space="preserve"><value>Two game clients are running - pick which one the meter reads</value></data>
+  <data name="Monsters" xml:space="preserve"><value>Monsters</value></data>
+  <data name="OriginDpsAionOrigin46DpsOverlayNoArgumentsRunTheSetupWizardI" xml:space="preserve"><value>        Vala DPS - Aion Origin 4.6 DPS and healing overlay
+
+          (no arguments)           run the setup wizard if the meter is not installed,
+                                   then attach to the live shared-memory ring published
+                                   by the meter's Vala DPS module and show the overlay
+
+        install:
+          --setup                  always open the setup wizard first
+          --no-wizard              never open it, go straight to the overlay
+          --detect                 list every Aion client found on this machine
+          --status    &lt;clientdir&gt;  report what is installed there (exit 0 = installed)
+          --install   &lt;clientdir&gt;  install into &lt;clientdir&gt;\bin64 (idempotent)
+          --uninstall &lt;clientdir&gt;  remove the Vala DPS module
+
+          --replay &lt;netdump.log&gt;   replay a captured packet log instead of the live ring
+          --speed  &lt;n&gt;             replay pacing multiplier (omit = as fast as possible)
+          --gap    &lt;ms&gt;            silence that ends a fight (default 8000)
+          --skills &lt;skills.json&gt;   skill id -&gt; name table   (auto-found in ../data)
+          --npcs   &lt;npcs.json&gt;     npc template -&gt; name table (auto-found in ../data)
+          --selftest               run a replay headless, print the bound view-model
+                                   state and every rendered clipboard format, then exit
+          --out    &lt;file&gt;          write --selftest output to a file as well as stdout
+          --screenshot &lt;file.png&gt;  show the real overlay, render it to a PNG, exit
+          --size   &lt;WxH&gt;           window size to use with --screenshot
+          --help                   this text
+        </value></data>
+  <data name="LootElapsedLabel" xml:space="preserve"><value>Elapsed time</value></data>
+  <data name="DragMeWhereYouWantKillNotifications" xml:space="preserve"><value>Drag me where you want kill notifications</value></data>
+  <data name="IntegrationSectionIcon" xml:space="preserve"><value>🎮</value></data>
+  <data name="LootTab" xml:space="preserve"><value>Loot</value></data>
+  <data name="UpdateCurrent" xml:space="preserve"><value>You have the latest version.</value></data>
+  <data name="Since0HhMm1" xml:space="preserve"><value>since {0:HH:mm}   {1:00}:{2:00}:{3:00}</value></data>
+  <data name="WindowSectionIcon" xml:space="preserve"><value>🖥</value></data>
+  <data name="KillSound" xml:space="preserve"><value>Kill sound</value></data>
+  <data name="NoLootYet" xml:space="preserve"><value>No loot yet.</value></data>
+  <data name="EveryPickupTheMeterSaw" xml:space="preserve"><value>Every pickup the meter saw</value></data>
+  <data name="ActorDamageQuality" xml:space="preserve"><value>Confirmed: {0} - Estimated: {1}</value></data>
+  <data name="ReplaceDinput8Dll" xml:space="preserve"><value>Replace the Vala DPS module?</value></data>
+  <data name="Everyone" xml:space="preserve"><value>Everyone</value></data>
+  <data name="Install" xml:space="preserve"><value>Install</value></data>
+  <data name="0Of1ItemsShown2PickedUp" xml:space="preserve"><value>{0} of {1} items shown, {2} picked up</value></data>
+  <data name="RowSize" xml:space="preserve"><value>Row size</value></data>
+  <data name="Rolling" xml:space="preserve"><value>Rolling…</value></data>
+  <data name="ChooseACopyFormat" xml:space="preserve"><value>Choose a copy format</value></data>
+  <data name="LastFight" xml:space="preserve"><value>Last: {0}</value></data>
+  <data name="DamageQualityNotice" xml:space="preserve"><value>Estimated: {0} - Unassigned: {1}</value></data>
+  <data name="OpenPlayerDetails" xml:space="preserve"><value>View player details</value></data>
+  <data name="NothingToCopy" xml:space="preserve"><value>Nothing to copy.</value></data>
+  <data name="FilterClassShortAethertech" xml:space="preserve"><value>AT</value></data>
+  <data name="ClickThroughOn" xml:space="preserve"><value>Click-through on.</value></data>
+  <data name="LockPosition" xml:space="preserve"><value>Lock position</value></data>
+  <data name="EncounterMeta" xml:space="preserve"><value>{0} - {1}</value></data>
+  <data name="SettingsHint" xml:space="preserve"><value>Changes are applied immediately and saved.</value></data>
+  <data name="Symbol134" xml:space="preserve"><value>▾</value></data>
+  <data name="Symbol137" xml:space="preserve"><value></value></data>
+  <data name="Symbol143" xml:space="preserve"><value>▴</value></data>
+  <data name="Symbol140" xml:space="preserve"><value></value></data>
+  <data name="Symbol141" xml:space="preserve"><value>...</value></data>
+  <data name="Symbol148" xml:space="preserve"><value>%</value></data>
+  <data name="Symbol156" xml:space="preserve"><value>-</value></data>
+  <data name="NotAnAionClientFolder0PickAnother" xml:space="preserve"><value>Not an Aion client folder.
+
+{0}
+
+Pick another?</value></data>
+  <data name="FilterClassShortMage" xml:space="preserve"><value>MA</value></data>
+  <data name="FilterClassShortBard" xml:space="preserve"><value>BA</value></data>
+  <data name="FollowFightTooltip" xml:space="preserve"><value>On: follow the target I am fighting. Off: show the entire current session.</value></data>
+  <data name="LiveFightChoice" xml:space="preserve"><value>Live - #{0} {1} - Time: {2} - DMG: {3}</value></data>
+  <data name="PopupPosition" xml:space="preserve"><value>Popup position</value></data>
+  <data name="UpdateCheck" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="LootElapsed" xml:space="preserve"><value>{0:00}:{1:00}:{2:00}</value></data>
+  <data name="KillCountOne" xml:space="preserve"><value>   {0} kill</value></data>
+  <data name="LootQuantity" xml:space="preserve"><value>Qty</value></data>
+  <data name="GameFolderPatch" xml:space="preserve"><value>Game folder / patch...</value></data>
+  <data name="FightLabel" xml:space="preserve"><value>Fight: {0}</value></data>
+  <data name="FilterClassGladiator" xml:space="preserve"><value>Gladiator</value></data>
+  <data name="ClickThroughToggleTip" xml:space="preserve"><value>Pass clicks through to the game. Click this button again to turn it off. Position lock is separate.</value></data>
+  <data name="CopiedPlayerMany" xml:space="preserve"><value>Copied {0} {1}players.</value></data>
+  <data name="UpdateAvailableVersion" xml:space="preserve"><value>Version {0} is available.</value></data>
+  <data name="UpdateDinput8Dll" xml:space="preserve"><value>Update the Vala DPS module?</value></data>
+  <data name="PvpSession" xml:space="preserve"><value>Session: players only</value></data>
+  <data name="Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="All0" xml:space="preserve"><value>All ({0})</value></data>
+  <data name="Drop" xml:space="preserve"><value>Drop</value></data>
+  <data name="Miss" xml:space="preserve"><value>miss</value></data>
+  <data name="Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Cast" xml:space="preserve"><value>cast</value></data>
+  <data name="Crit" xml:space="preserve"><value>crit</value></data>
+  <data name="Name" xml:space="preserve"><value>NAME</value></data>
+  <data name="Hits" xml:space="preserve"><value>hits</value></data>
+  <data name="Time" xml:space="preserve"><value>time</value></data>
+  <data name="Top0" xml:space="preserve"><value>Top {0}</value></data>
+  <data name="Roll" xml:space="preserve"><value>Roll</value></data>
+  <data name="Skin" xml:space="preserve"><value>Skin</value></data>
+  <data name="Pvp2" xml:space="preserve"><value>PVP</value></data>
+  <data name="You2" xml:space="preserve"><value> (You)</value></data>
+  <data name="ClickThroughIsOnClickToTurnItOff" xml:space="preserve"><value>Click-through is ON - click to turn it off</value></data>
+  <data name="Compact184M" xml:space="preserve"><value>Compact (1.84M)</value></data>
+  <data name="DamageTakenTab" xml:space="preserve"><value>Damage Taken</value></data>
+  <data name="DamageTakenTabCompact" xml:space="preserve"><value>Taken</value></data>
+  <data name="RankByDamageTakenAndDtps" xml:space="preserve"><value>Rank by damage taken and DTPS</value></data>
+  <data name="NoDamageTakenRecorded" xml:space="preserve"><value>No damage taken recorded yet.</value></data>
+  <data name="ActorDamageTakenQuality" xml:space="preserve"><value>Damage taken: {0} ({1} hits, max {2})</value></data>
+  <data name="AutoNewSessionOnMapChange" xml:space="preserve"><value>New session on map change</value></data>
+  <data name="IgnoreDamageItems" xml:space="preserve"><value>Ignore damage items (Kamar / cannons)</value></data>
+  <data name="PvpSessionsOnly" xml:space="preserve"><value>PvP sessions only</value></data>
+  <data name="SaveInstanceSessionsOnly" xml:space="preserve"><value>Save instance sessions only</value></data>
+  <data name="ShowKillApPopups" xml:space="preserve"><value>Kill &amp; AP popups</value></data>
+  <data name="ShowInstanceEnemiesPopup" xml:space="preserve"><value>Instance enemies popup</value></data>
+  <data name="SavedSessionsTitle" xml:space="preserve"><value>Saved Sessions</value></data>
+  <data name="SavedSessionsButton" xml:space="preserve"><value>Saved sessions...</value></data>
+  <data name="SavedSessionsTooltip" xml:space="preserve"><value>Browse and search saved sessions by date, map or player</value></data>
+  <data name="SavedSessionsCount" xml:space="preserve"><value>({0})</value></data>
+  <data name="OpenSessionsFolder" xml:space="preserve"><value>Folder</value></data>
+  <data name="OpenSessionsFolderTip" xml:space="preserve"><value>Open saved sessions folder in Explorer</value></data>
+  <data name="SearchSessionsHint" xml:space="preserve"><value>Search player, map, boss or date...</value></data>
+  <data name="DateFrom" xml:space="preserve"><value>From</value></data>
+  <data name="DateTo" xml:space="preserve"><value>To</value></data>
+  <data name="DatePresetAll" xml:space="preserve"><value>All</value></data>
+  <data name="DatePresetToday" xml:space="preserve"><value>Today</value></data>
+  <data name="DatePreset7d" xml:space="preserve"><value>7 days</value></data>
+  <data name="DatePreset30d" xml:space="preserve"><value>30 days</value></data>
+  <data name="NoSavedSessions" xml:space="preserve"><value>No saved sessions match your filters.</value></data>
+  <data name="SelectSessionHint" xml:space="preserve"><value>Select a saved session on the left to inspect its ranking.</value></data>
+  <data name="AllFightsInSession" xml:space="preserve"><value>All fights</value></data>
+  <data name="AllFightsInSessionCount" xml:space="preserve"><value>All fights ({0})</value></data>
+  <data name="PvpFightsInSessionCount" xml:space="preserve"><value>PvP only ({0})</value></data>
+  <data name="PveFightsInSessionCount" xml:space="preserve"><value>PvE only ({0})</value></data>
+  <data name="DeleteSession" xml:space="preserve"><value>Delete</value></data>
+  <data name="ConfirmDeleteSession" xml:space="preserve"><value>Delete saved session "{0}" ({1}) permanently?</value></data>
+  <data name="SessionDeleted" xml:space="preserve"><value>Session deleted.</value></data>
+  <data name="CopiedSavedSession" xml:space="preserve"><value>Copied {0} players ({1}) to clipboard.</value></data>
+  <data name="ClickPlayerForSkillsHint" xml:space="preserve"><value>Click any player for per-skill breakdown</value></data>
+  <data name="UnknownMap" xml:space="preserve"><value>Unknown Map</value></data>
+  <data name="ContentFilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="ContentFilterPvp" xml:space="preserve"><value>PvP</value></data>
+  <data name="ContentFilterPve" xml:space="preserve"><value>PvE</value></data>
+  <data name="FriendlyTeamColor" xml:space="preserve"><value>My group / alliance color</value></data>
+  <data name="EnemyTeamColor" xml:space="preserve"><value>Enemy color</value></data>
+  <data name="CustomHexColor" xml:space="preserve"><value>Custom hex (e.g. #2ECC71)</value></data>
+  <data name="ApplyColor" xml:space="preserve"><value>Apply</value></data>
+  <data name="TargetsTab" xml:space="preserve"><value>Targets</value></data>
+  <data name="AttackersTab" xml:space="preserve"><value>Attackers</value></data>
+  <data name="BackToList" xml:space="preserve"><value>← Back</value></data>
+  <data name="TimelineFrom" xml:space="preserve"><value>From</value></data>
+  <data name="NoTimelineRecorded" xml:space="preserve"><value>No timeline events recorded.</value></data>
+  </root>

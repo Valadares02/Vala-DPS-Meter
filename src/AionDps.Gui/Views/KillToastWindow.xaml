@@ -1,0 +1,4 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="AionDps.Gui.Views.KillToastWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:res="clr-namespace:AionDps.Gui.Resources" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Focusable="False" IsHitTestVisible="False" Topmost="True" Background="#00FFFFFF" WindowStartupLocation="Manual" SizeToContent="WidthAndHeight" UseLayoutRounding="True" SnapsToDevicePixels="True" xmlns:views="clr-namespace:AionDps.Gui.Views" Title="{res:Text OriginDpsKill}">
+  <StackPanel Name="Items" TextElement.Foreground="{DynamicResource Fg}" TextElement.FontFamily="{DynamicResource UiFont}" />
+</Window>

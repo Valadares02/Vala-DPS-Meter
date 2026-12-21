@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows7.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Vala DPS</AssemblyName>
+    <RootNamespace>AionDps.Gui</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+    <Version>1.0.4</Version>
+    <InformationalVersion>1.0.4</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>Vala DPS</Product>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AionDps.Core\AionDps.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Data\skills.json" LogicalName="skills.json" />
+    <EmbeddedResource Include="Data\npcs.json" LogicalName="npcs.json" />
+    <EmbeddedResource Include="Data\items.json" LogicalName="items.json" />
+    <EmbeddedResource Include="Data\items.zip" LogicalName="items.zip" />
+    <EmbeddedResource Include="Data\dinput8.dll" LogicalName="dinput8.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="assets\**\*" />
+  </ItemGroup>
+</Project>

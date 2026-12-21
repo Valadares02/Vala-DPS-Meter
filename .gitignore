@@ -1,0 +1,30 @@
+# Build outputs
+bin/
+obj/
+out/
+releases/
+
+# IDE & editor files
+.idea/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# Logs & runtime artifacts
+*.log
+*.tmp
+.vala-*
+.origin-*
+origin-dps.ui.json
+origin-dps.ranking.queue.jsonl
+sessions/
+updates/
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store
