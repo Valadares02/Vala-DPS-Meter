@@ -3,7 +3,7 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 
 set "CSPROJ=src\AionDps.Gui\AionDps.Gui.csproj"
-set "REPO=https://github.com/Valadares02/Vala-dps-Releases"
+set "REPO=https://github.com/Valadares02/Vala-dps-meter"
 
 for /f "usebackq delims=" %%V in (`powershell -NoProfile -Command "$m = Select-String -Path '%CSPROJ%' -Pattern '<Version>([^<]+)</Version>' | Select-Object -First 1; if ($m) { $m.Matches[0].Groups[1].Value }"`) do set "CUR_VER=%%V"
 

@@ -1,6 +1,6 @@
-# Vala DPS
+# Vala DPS Meter
 
-A modern, high-performance DPS meter and combat analyzer for **Aion 4.6** — packaged as a single portable executable with real-time overlays, permanent session history, interactive charts, skill timelines, and built-in auto-updates.
+A modern, high-performance **DPS meter and combat analyzer built specifically for Origin Aion (Aion 4.6)** — packaged as a single portable executable with real-time overlays, permanent session history, interactive charts, skill timelines, and built-in auto-updates.
 
 ---
 
@@ -43,9 +43,9 @@ A modern, high-performance DPS meter and combat analyzer for **Aion 4.6** — pa
 
 ## Getting Started
 
-1. Download the latest `Vala DPS.exe` from the **[Releases](https://github.com/Valadares02/Vala-dps-Releases/releases/latest)** page.
+1. Download the latest `Vala DPS.exe` from the **[Releases](https://github.com/Valadares02/Vala-dps-meter/releases/latest)** page.
 2. Place it in a regular folder (e.g. Desktop or Documents — avoid `C:\Program Files` so auto-updates can write cleanly).
-3. Run `Vala DPS.exe` and follow the quick first-time setup prompt to link your Aion client folder.
+3. Run `Vala DPS.exe` and follow the quick first-time setup prompt to link your Origin Aion client folder.
 
 ---
 

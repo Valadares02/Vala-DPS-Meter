@@ -77,7 +77,7 @@
   },
   "updates": {
     "CheckIntervalSeconds": 1800,
-    "ManifestUrl": "https://api.github.com/repos/Valadares02/Vala-dps-Releases/releases/latest",
+    "ManifestUrl": "https://api.github.com/repos/Valadares02/Vala-dps-meter/releases/latest",
     "MaximumManifestBytes": 262144,
     "MaximumDownloadBytes": 209715200,
     "RequestTimeoutSeconds": 30,
