@@ -55,7 +55,7 @@ Requires the **.NET 9 SDK** on **Windows x64**.
 
 ```powershell
 # Standard build
-dotnet build OriginDps.sln -c Release
+dotnet build ValaDps.sln -c Release
 
 # Publish single-file self-contained executable into out\
 .\build.bat

@@ -28,3 +28,6 @@ origin-dps.ranking.queue.jsonl
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Local release helper
+/publish_release.bat
