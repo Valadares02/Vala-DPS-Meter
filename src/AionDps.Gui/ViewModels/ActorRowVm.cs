@@ -1144,6 +1144,11 @@ public sealed class ActorRowVm : Notifier
 		for (int i = 0; i < a.Timeline.Count; i++)
 		{
 			TimelineRow row = a.Timeline[i];
+			if (string.Equals(row.Outcome, "Item", StringComparison.OrdinalIgnoreCase))
+			{
+				list.Add(row);
+				continue;
+			}
 			if (row.IsCast)
 			{
 				continue;
@@ -1180,14 +1185,15 @@ public sealed class ActorRowVm : Notifier
 		}
 
 		List<TimelineRow> merged = new List<TimelineRow>(a.Timeline.Count + a.HealTimeline.Count + a.CcTimeline.Count);
-		HashSet<(int, ushort, string)> seen = new HashSet<(int, ushort, string)>();
+		HashSet<(int, ushort, string, string)> seen = new HashSet<(int, ushort, string, string)>();
 
 		void AddFrom(IReadOnlyList<TimelineRow> src, bool sanitizeBuffMs)
 		{
 			for (int i = 0; i < src.Count; i++)
 			{
 				TimelineRow r = src[i];
-				(int, ushort, string) key = (r.OffsetMs / 50, r.SkillId, r.Target ?? "");
+				string nameKey = string.Equals(r.Outcome, "Item", StringComparison.OrdinalIgnoreCase) ? (r.Name ?? "") : "";
+				(int, ushort, string, string) key = (r.OffsetMs / 50, r.SkillId, r.Target ?? "", nameKey);
 				if (!seen.Add(key))
 				{
 					continue;

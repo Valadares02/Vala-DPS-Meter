@@ -10,6 +10,7 @@
     <InformationalVersion>1.0.0</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>AionDps.Core</Product>
+    <DefineConstants Condition="'$(PublicRelease)' == 'true'">$(DefineConstants);PUBLIC_RELEASE</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

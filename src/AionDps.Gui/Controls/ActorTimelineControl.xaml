@@ -4,6 +4,79 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              SnapsToDevicePixels="True"
              UseLayoutRounding="True">
+  <UserControl.Resources>
+    <Style x:Key="TimelineHorizontalScrollBar" TargetType="ScrollBar">
+      <Setter Property="Background" Value="#0D131F" />
+      <Setter Property="BorderBrush" Value="#1EFFFFFF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="SnapsToDevicePixels" Value="True" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Border x:Name="TrackHost"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="5"
+                    Padding="1">
+              <Track x:Name="PART_Track" IsDirectionReversed="False">
+                <Track.DecreaseRepeatButton>
+                  <RepeatButton Command="ScrollBar.PageLeftCommand"
+                                Focusable="False"
+                                Opacity="0"
+                                Cursor="Hand">
+                    <RepeatButton.Template>
+                      <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent" />
+                      </ControlTemplate>
+                    </RepeatButton.Template>
+                  </RepeatButton>
+                </Track.DecreaseRepeatButton>
+                <Track.Thumb>
+                  <Thumb x:Name="ScrollThumb" Cursor="Hand">
+                    <Thumb.Template>
+                      <ControlTemplate TargetType="Thumb">
+                        <Border x:Name="ThumbBd"
+                                Background="#475569"
+                                CornerRadius="4"
+                                Margin="0,1" />
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ThumbBd" Property="Background" Value="#60A5FA" />
+                          </Trigger>
+                          <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="ThumbBd" Property="Background" Value="#93C5FD" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Thumb.Template>
+                  </Thumb>
+                </Track.Thumb>
+                <Track.IncreaseRepeatButton>
+                  <RepeatButton Command="ScrollBar.PageRightCommand"
+                                Focusable="False"
+                                Opacity="0"
+                                Cursor="Hand">
+                    <RepeatButton.Template>
+                      <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent" />
+                      </ControlTemplate>
+                    </RepeatButton.Template>
+                  </RepeatButton>
+                </Track.IncreaseRepeatButton>
+              </Track>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="TrackHost" Property="Opacity" Value="0.35" />
+                <Setter TargetName="ScrollThumb" Property="Cursor" Value="Arrow" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -175,10 +248,11 @@
       </Canvas>
     </Grid>
 
-    <!-- Bottom Time Axis + Minimap Scrubber + Show all -->
+    <!-- Bottom Time Axis + Horizontal Scrollbar + Minimap Scrubber + Show all -->
     <Grid Name="ScrubberRow" Grid.Row="2" Margin="0,5,0,0">
       <Grid.RowDefinitions>
         <RowDefinition Name="AxisRowDef" Height="18" />
+        <RowDefinition Height="Auto" />
         <RowDefinition Name="MinimapRowDef" Height="30" />
       </Grid.RowDefinitions>
       <Grid.ColumnDefinitions>
@@ -187,10 +261,20 @@
       </Grid.ColumnDefinitions>
 
       <Grid Name="AxisHost" Grid.Row="0" Grid.Column="0" />
-      <Grid Name="MinimapHost" Grid.Row="1" Grid.Column="0" />
+      <ScrollBar Name="TimelineHScroll"
+                 Grid.Row="1"
+                 Grid.Column="0"
+                 Orientation="Horizontal"
+                 Height="11"
+                 Margin="0,3,0,4"
+                 Style="{StaticResource TimelineHorizontalScrollBar}"
+                 ToolTip="Drag to pan timeline horizontally"
+                 SizeChanged="TimelineHScroll_SizeChanged"
+                 ValueChanged="TimelineHScroll_ValueChanged" />
+      <Grid Name="MinimapHost" Grid.Row="2" Grid.Column="0" />
 
       <Button Name="ShowAllBtn"
-              Grid.Row="1"
+              Grid.Row="2"
               Grid.Column="1"
               Style="{StaticResource Chrome}"
               Height="28"

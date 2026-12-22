@@ -45,7 +45,8 @@ public partial class ActorTimelineControl : UserControl
 		Miss,
 		Normal,
 		Godstone,
-		SkillCc
+		SkillCc,
+		Items
 	}
 
 	private sealed class LaneEvent
@@ -120,14 +121,18 @@ public partial class ActorTimelineControl : UserControl
 	private static readonly SolidColorBrush ResistMagentaBrush = Freeze(Color.FromRgb(232, 121, 249));
 	private static readonly SolidColorBrush MissRedBrush = Freeze(Color.FromRgb(248, 113, 113));
 	private static readonly SolidColorBrush HealBorderBrush = Freeze(Color.FromArgb(170, 52, 211, 153));
+	private static readonly SolidColorBrush ItemTealBrush = Freeze(Color.FromRgb(45, 212, 191));
 	private static readonly SolidColorBrush CastBorderBrush = Freeze(Color.FromArgb(100, 148, 163, 184));
 	private static readonly SolidColorBrush CcDurFill = Freeze(Color.FromArgb(56, 168, 85, 247));
 	private static readonly SolidColorBrush CcDurEdge = Freeze(Color.FromArgb(150, 192, 132, 252));
-	private static readonly SolidColorBrush CcR1Fill = Freeze(Color.FromArgb(64, 244, 63, 94));
-	private static readonly SolidColorBrush CcR2Fill = Freeze(Color.FromArgb(60, 168, 85, 247));
-	private static readonly SolidColorBrush CcR3Fill = Freeze(Color.FromArgb(54, 56, 189, 248));
-	private static readonly SolidColorBrush CcR1TextBrush = Freeze(Color.FromRgb(251, 113, 133));
-	private static readonly SolidColorBrush CcR3TextBrush = Freeze(Color.FromRgb(125, 211, 252));
+	private static readonly SolidColorBrush CcR0Fill = Freeze(Color.FromArgb(68, 168, 85, 247));
+	private static readonly SolidColorBrush CcR1Fill = Freeze(Color.FromArgb(64, 59, 130, 246));
+	private static readonly SolidColorBrush CcR2Fill = Freeze(Color.FromArgb(58, 56, 189, 248));
+	private static readonly SolidColorBrush CcR3Fill = Freeze(Color.FromArgb(56, 34, 197, 94));
+	private static readonly SolidColorBrush CcR0TextBrush = Freeze(Color.FromRgb(192, 132, 252));
+	private static readonly SolidColorBrush CcR1TextBrush = Freeze(Color.FromRgb(96, 165, 250));
+	private static readonly SolidColorBrush CcR2TextBrush = Freeze(Color.FromRgb(125, 211, 252));
+	private static readonly SolidColorBrush CcR3TextBrush = Freeze(Color.FromRgb(74, 222, 128));
 	private static readonly SolidColorBrush FallbackTileFill = Freeze(Color.FromRgb(28, 39, 56));
 	private static readonly SolidColorBrush IconBackFill = Freeze(Color.FromRgb(12, 17, 26));
 	private static readonly SolidColorBrush ScrubberBg = Freeze(Color.FromRgb(9, 13, 20));
@@ -158,11 +163,13 @@ public partial class ActorTimelineControl : UserControl
 	private static readonly Pen ResistOutlinePen = FreezePen(Color.FromRgb(232, 121, 249), 1.8);
 	private static readonly Pen MissOutlinePen = FreezePen(Color.FromRgb(248, 113, 113), 1.8);
 	private static readonly Pen HealBorderPen = FreezePen(Color.FromArgb(170, 52, 211, 153), 1.4);
+	private static readonly Pen ItemOutlinePen = FreezePen(Color.FromRgb(45, 212, 191), 1.6);
 	private static readonly Pen CastBorderPen = FreezePen(Color.FromArgb(100, 148, 163, 184), 1.0);
 	private static readonly Pen CcDurEdgePen = FreezePen(Color.FromArgb(150, 192, 132, 252), 1.2);
-	private static readonly Pen CcR1EdgePen = FreezePen(Color.FromArgb(175, 251, 113, 133), 1.3);
-	private static readonly Pen CcR2EdgePen = FreezePen(Color.FromArgb(165, 192, 132, 252), 1.3);
-	private static readonly Pen CcR3EdgePen = FreezePen(Color.FromArgb(160, 125, 211, 252), 1.3);
+	private static readonly Pen CcR0EdgePen = FreezePen(Color.FromArgb(185, 192, 132, 252), 1.4);
+	private static readonly Pen CcR1EdgePen = FreezePen(Color.FromArgb(180, 96, 165, 250), 1.3);
+	private static readonly Pen CcR2EdgePen = FreezePen(Color.FromArgb(170, 125, 211, 252), 1.3);
+	private static readonly Pen CcR3EdgePen = FreezePen(Color.FromArgb(165, 74, 222, 128), 1.3);
 	private static readonly Pen IconHoverPen = FreezePen(Color.FromRgb(255, 255, 255), 2.0);
 	private static readonly Pen ScrubberBorderPen = FreezePen(Color.FromArgb(36, 255, 255, 255), 1.0);
 	private static readonly Pen SelEdgePen = FreezePen(Color.FromArgb(160, 96, 165, 250), 1.0);
@@ -191,6 +198,7 @@ public partial class ActorTimelineControl : UserControl
 	private bool _fightMode;
 	private bool _allSkillsMode;
 	private bool _showHpWave = true;
+	private bool _syncingHScroll;
 	private Action<uint>? _onLaneClick;
 	private bool _compact = true;
 	private double _minMs;
@@ -354,7 +362,8 @@ public partial class ActorTimelineControl : UserControl
 		for (int i = 0; i < src.Count; i++)
 		{
 			TimelineRow r = src[i];
-			string targetName = string.IsNullOrWhiteSpace(r.Target) ? selfCleanName : r.Target;
+			bool isItem = string.Equals(r.Outcome, "Item", StringComparison.OrdinalIgnoreCase);
+			string targetName = string.IsNullOrWhiteSpace(r.Target) ? (isItem ? "Items" : selfCleanName) : r.Target;
 
 			if (!laneMap.TryGetValue(targetName, out TargetLane? lane))
 			{
@@ -530,7 +539,7 @@ public partial class ActorTimelineControl : UserControl
 			{
 				CcCategory cat = ParseOutcomeCategory(ev.Outcome);
 				int rank = CcRules.PriorityRank(cat);
-				ev.CcRank = (rank > 0) ? rank : 3;
+				ev.CcRank = (rank >= 0) ? rank : 3;
 				ev.EffectiveCcMs = 0;
 				ev.CcSegments = new List<(double, double)>(2);
 				if (ev.IsCast || ev.Amount <= 0)
@@ -613,6 +622,13 @@ public partial class ActorTimelineControl : UserControl
 				}
 			}
 		}
+
+		// Hide duplicate internal generic status echoes (e.g. Stumble 8218, Aether's Hold 8224) when fully overlapped (0ms)
+		for (int li = 0; li < _lanes.Count; li++)
+		{
+			_lanes[li].Events.RemoveAll((LaneEvent ev) => !ev.IsCast && ev.EffectiveCcMs <= 0 && CcRules.IsGenericStatusSkill(ev.SkillId));
+		}
+		_allEvents.RemoveAll((LaneEvent ev) => !ev.IsCast && ev.EffectiveCcMs <= 0 && CcRules.IsGenericStatusSkill(ev.SkillId));
 	}
 
 	public void BindFight(IReadOnlyList<ActorRow> actors, MeterMode mode, bool compact, bool useTeamColors, Action<uint>? onPlayerClick = null, IReadOnlyList<ActorRow>? allSnapshotActors = null, bool allSkillsMode = false, SavedChartData? chartData = null)
@@ -1201,13 +1217,7 @@ public partial class ActorTimelineControl : UserControl
 				hi = mid;
 			}
 		}
-		double dt = wave[hi].OffsetMs - wave[lo].OffsetMs;
-		if (dt <= 0.001)
-		{
-			return wave[hi].HpPct;
-		}
-		double frac = (ms - wave[lo].OffsetMs) / dt;
-		return wave[lo].HpPct + (wave[hi].HpPct - wave[lo].HpPct) * frac;
+		return wave[lo].HpPct;
 	}
 
 	private static Brush BrushForHpPct(double hpPct)
@@ -1255,6 +1265,7 @@ public partial class ActorTimelineControl : UserControl
 			OutcomeFilter.Resist => !ev.IsCast && string.Equals(ev.Outcome, "Resist", StringComparison.OrdinalIgnoreCase),
 			OutcomeFilter.Miss => !ev.IsCast && ev.Miss && string.IsNullOrEmpty(ev.Outcome),
 			OutcomeFilter.Normal => !ev.IsCast && !ev.Crit && !ev.Miss && string.IsNullOrEmpty(ev.Outcome),
+			OutcomeFilter.Items => string.Equals(ev.Outcome, "Item", StringComparison.OrdinalIgnoreCase),
 			_ => true,
 		};
 	}
@@ -1269,10 +1280,15 @@ public partial class ActorTimelineControl : UserControl
 			}
 			return ev.CcRank switch
 			{
+				0 => (CcR0TextBrush, 6),
 				1 => (CcR1TextBrush, 5),
-				2 => (CcDurEdge, 4),
+				2 => (CcR2TextBrush, 4),
 				_ => (CcR3TextBrush, 3),
 			};
+		}
+		if (string.Equals(ev.Outcome, "Item", StringComparison.OrdinalIgnoreCase))
+		{
+			return (ItemTealBrush, 5);
 		}
 		if (ev.IsCast)
 		{
@@ -1322,10 +1338,15 @@ public partial class ActorTimelineControl : UserControl
 			}
 			return ev.CcRank switch
 			{
+				0 => CcR0EdgePen,
 				1 => CcR1EdgePen,
 				2 => CcR2EdgePen,
 				_ => CcR3EdgePen,
 			};
+		}
+		if (string.Equals(ev.Outcome, "Item", StringComparison.OrdinalIgnoreCase))
+		{
+			return ItemOutlinePen;
 		}
 		if (ev.IsCast)
 		{
@@ -1478,6 +1499,7 @@ public partial class ActorTimelineControl : UserControl
 			int resists = 0;
 			int misses = 0;
 			int normals = 0;
+			int items = 0;
 
 			foreach (TargetLane lane in _lanes)
 			{
@@ -1487,6 +1509,11 @@ public partial class ActorTimelineControl : UserControl
 				}
 				foreach (LaneEvent ev in lane.Events)
 				{
+					if (string.Equals(ev.Outcome, "Item", StringComparison.OrdinalIgnoreCase))
+					{
+						items++;
+						continue;
+					}
 					if (ev.IsCast)
 					{
 						continue;
@@ -1526,7 +1553,7 @@ public partial class ActorTimelineControl : UserControl
 					}
 				}
 			}
-			if (attempts == 0)
+			if (attempts == 0 && items == 0)
 			{
 				return;
 			}
@@ -1558,6 +1585,10 @@ public partial class ActorTimelineControl : UserControl
 			if (normals > 0)
 			{
 				AddOutcomePill(OutcomeFilter.Normal, $"Normal {100.0 * normals / attempts:0.0}%", normals, FgMuted);
+			}
+			if (items > 0)
+			{
+				AddOutcomePill(OutcomeFilter.Items, $"Items ({items})", items, ItemTealBrush);
 			}
 		}
 
@@ -1961,10 +1992,60 @@ public partial class ActorTimelineControl : UserControl
 		}
 	}
 
+	private void SyncHorizontalScrollBar()
+	{
+		if (TimelineHScroll == null)
+		{
+			return;
+		}
+		double total = Math.Max(0.0, _maxMs - _minMs);
+		double span = Math.Clamp(_viewEndMs - _viewStartMs, 1.0, Math.Max(1.0, total));
+		double maxScroll = Math.Max(0.0, total - span);
+		double trackW = Math.Max(120.0, TimelineHScroll.ActualWidth - 4.0);
+		double minThumbFrac = Math.Clamp(36.0 / trackW, 0.03, 0.25);
+		double minVp = (maxScroll > 0.0) ? (maxScroll * minThumbFrac / (1.0 - minThumbFrac)) : span;
+		_syncingHScroll = true;
+		try
+		{
+			TimelineHScroll.Minimum = 0.0;
+			TimelineHScroll.Maximum = maxScroll;
+			TimelineHScroll.ViewportSize = Math.Max(span, minVp);
+			TimelineHScroll.SmallChange = Math.Max(50.0, span * 0.10);
+			TimelineHScroll.LargeChange = Math.Max(100.0, span * 0.85);
+			TimelineHScroll.Value = Math.Clamp(_viewStartMs - _minMs, 0.0, maxScroll);
+			TimelineHScroll.IsEnabled = maxScroll > 1.0;
+		}
+		finally
+		{
+			_syncingHScroll = false;
+		}
+	}
+
+	private void TimelineHScroll_SizeChanged(object sender, SizeChangedEventArgs e)
+	{
+		SyncHorizontalScrollBar();
+	}
+
+	private void TimelineHScroll_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+	{
+		if (_syncingHScroll || _allEvents.Count == 0)
+		{
+			return;
+		}
+		double total = Math.Max(0.0, _maxMs - _minMs);
+		double span = Math.Clamp(_viewEndMs - _viewStartMs, 1.0, Math.Max(1.0, total));
+		double newStart = Math.Clamp(_minMs + e.NewValue, _minMs, Math.Max(_minMs, _maxMs - span));
+		_viewStartMs = newStart;
+		_viewEndMs = Math.Min(_maxMs, newStart + span);
+		HideTooltip();
+		RedrawViewport();
+	}
+
 	private void RedrawViewport()
 	{
 		List<TargetLane> vis = VisibleLanes();
 		UpdateZoomLod(vis);
+		SyncHorizontalScrollBar();
 		_swimlane.InvalidateVisual();
 		_hoverOverlay.InvalidateVisual();
 		_axis.InvalidateVisual();
@@ -1977,6 +2058,7 @@ public partial class ActorTimelineControl : UserControl
 		List<TargetLane> vis = VisibleLanes();
 		UpdateLayoutMetrics(vis.Count);
 		UpdateZoomLod(vis);
+		SyncHorizontalScrollBar();
 		double neededHeight = (vis.Count > 0) ? (vis.Count * _curLaneHeight) : 0.0;
 		if (double.IsNaN(_swimlane.Height) || Math.Abs(_swimlane.Height - neededHeight) > 0.5)
 		{
@@ -1997,14 +2079,24 @@ public partial class ActorTimelineControl : UserControl
 			string gs = ev.Crit ? " · Godstone" : "";
 			Brush ccBrush = ev.Crit
 				? GodstoneGoldBrush
-				: (ev.CcRank == 1 ? CcR1TextBrush : (ev.CcRank == 3 ? CcR3TextBrush : CcDurEdge));
-			if (ev.EffectiveCcMs <= 0 && ev.Amount > 0)
+				: (ev.CcRank switch
+				{
+					0 => CcR0TextBrush,
+					1 => CcR1TextBrush,
+					2 => CcR2TextBrush,
+					_ => CcR3TextBrush,
+				});
+			if (ev.EffectiveCcMs <= 0)
 			{
-				return ($"Overlapped{cat}{gs}", FgMuted);
+				return ($"Overlapped (0s){cat}{gs}", FgMuted);
 			}
 			int showMs = (ev.EffectiveCcMs > 0) ? ev.EffectiveCcMs : ev.Amount;
 			string dur = (showMs > 0) ? CcRules.FormatSeconds(showMs) : "Applied";
 			return (dur + cat + gs, ccBrush);
+		}
+		if (string.Equals(ev.Outcome, "Item", StringComparison.OrdinalIgnoreCase))
+		{
+			return ("Item used", ItemTealBrush);
 		}
 		if (ev.IsCast)
 		{
@@ -2249,7 +2341,11 @@ public partial class ActorTimelineControl : UserControl
 			{
 				TipTargetsDivider.Visibility = Visibility.Collapsed;
 				TipTargetsPanel.Visibility = Visibility.Collapsed;
-				if (_fightMode)
+				if (string.Equals(ev.Outcome, "Item", StringComparison.OrdinalIgnoreCase))
+				{
+					TipTarget.Text = _fightMode ? $"{ev.ActorName} · Consumable" : "Consumable";
+				}
+				else if (_fightMode)
 				{
 					bool incoming = _mode == MeterMode.DamageTaken || _mode == MeterMode.CcTaken;
 					TipTarget.Text = incoming ? $"{ev.ActorName} ← {ev.TargetName}" : $"{ev.ActorName} → {ev.TargetName}";
@@ -2450,23 +2546,90 @@ public partial class ActorTimelineControl : UserControl
 				return;
 			}
 
-			// Decimate smoothly if zoomed out over a very dense region (never more than ~1 point per 3px)
-			double minPxStep = 2.5;
-			List<Point> pts = new List<Point>(Math.Min(rawCount, 260));
-			for (int k = startIdx; k <= endIdx; k++)
+			// Build exact step-after vertices with <1px column min/max preservation
+			// so sudden burst drops/spikes remain sharp and visible at every zoom level.
+			List<Point> pts = new List<Point>(Math.Min(rawCount * 2, 1600));
+			void PushPt(double x, double y)
 			{
-				var (tMs, hpPct) = wave[k];
-				double x = MsToX(tMs, trackLeft, trackRight);
-				double y = HpToY(hpPct);
-				if (pts.Count > 0 && k < endIdx)
+				if (pts.Count > 0)
 				{
-					Point prev = pts[pts.Count - 1];
-					if (x - prev.X < minPxStep && Math.Abs(y - prev.Y) < 1.2)
+					Point last = pts[pts.Count - 1];
+					if (Math.Abs(last.X - x) < 0.05 && Math.Abs(last.Y - y) < 0.05)
 					{
-						continue;
+						return;
 					}
 				}
 				pts.Add(new Point(x, y));
+			}
+
+			double startX = Math.Clamp(MsToX(wave[startIdx].OffsetMs, trackLeft, trackRight), trackLeft, trackRight);
+			double prevY = HpToY(wave[startIdx].HpPct);
+			PushPt(startX, prevY);
+
+			bool hasCol = false;
+			double colX = 0.0;
+			double colMinY = 0.0;
+			double colMaxY = 0.0;
+			double colLastY = 0.0;
+
+			void FlushCol()
+			{
+				if (!hasCol)
+				{
+					return;
+				}
+				// Hold previous level horizontally until column X
+				PushPt(colX, prevY);
+				if (Math.Abs(colMaxY - colMinY) > 0.1)
+				{
+					// Vertical excursion hitting both extrema so rapid bursts are never lost
+					PushPt(colX, colMinY);
+					PushPt(colX, colMaxY);
+				}
+				PushPt(colX, colLastY);
+				prevY = colLastY;
+				hasCol = false;
+			}
+
+			for (int k = startIdx + 1; k <= endIdx; k++)
+			{
+				var (tMs, hpPct) = wave[k];
+				if (tMs > visMax)
+				{
+					break;
+				}
+				double x = Math.Clamp(MsToX(tMs, trackLeft, trackRight), trackLeft, trackRight);
+				double y = HpToY(hpPct);
+				if (!hasCol)
+				{
+					hasCol = true;
+					colX = x;
+					colMinY = y;
+					colMaxY = y;
+					colLastY = y;
+				}
+				else if (x - colX < 1.0)
+				{
+					if (y < colMinY) colMinY = y;
+					if (y > colMaxY) colMaxY = y;
+					colLastY = y;
+				}
+				else
+				{
+					FlushCol();
+					hasCol = true;
+					colX = x;
+					colMinY = y;
+					colMaxY = y;
+					colLastY = y;
+				}
+			}
+			FlushCol();
+
+			double endX = Math.Clamp(MsToX(wave[endIdx].OffsetMs, trackLeft, trackRight), trackLeft, trackRight);
+			if (endX > pts[pts.Count - 1].X)
+			{
+				PushPt(endX, prevY);
 			}
 			if (pts.Count < 2)
 			{
@@ -2482,22 +2645,10 @@ public partial class ActorTimelineControl : UserControl
 				fc.LineTo(pts[0], isStroked: false, isSmoothJoin: false);
 				sc.BeginFigure(pts[0], isFilled: false, isClosed: false);
 
-				if (pts.Count == 2)
+				for (int k = 1; k < pts.Count; k++)
 				{
-					fc.LineTo(pts[1], isStroked: false, isSmoothJoin: false);
-					sc.LineTo(pts[1], isStroked: true, isSmoothJoin: true);
-				}
-				else
-				{
-					for (int k = 1; k < pts.Count - 1; k++)
-					{
-						Point mid = new Point((pts[k].X + pts[k + 1].X) * 0.5, (pts[k].Y + pts[k + 1].Y) * 0.5);
-						fc.QuadraticBezierTo(pts[k], mid, isStroked: false, isSmoothJoin: true);
-						sc.QuadraticBezierTo(pts[k], mid, isStroked: true, isSmoothJoin: true);
-					}
-					Point last = pts[pts.Count - 1];
-					fc.LineTo(last, isStroked: false, isSmoothJoin: false);
-					sc.LineTo(last, isStroked: true, isSmoothJoin: true);
+					fc.LineTo(pts[k], isStroked: false, isSmoothJoin: false);
+					sc.LineTo(pts[k], isStroked: true, isSmoothJoin: false);
 				}
 				fc.LineTo(new Point(pts[pts.Count - 1].X, waveBot), isStroked: false, isSmoothJoin: false);
 			}
@@ -2752,12 +2903,14 @@ public partial class ActorTimelineControl : UserControl
 						}
 						Brush barFill = ev.CcRank switch
 						{
+							0 => CcR0Fill,
 							1 => CcR1Fill,
 							2 => CcR2Fill,
 							_ => CcR3Fill,
 						};
 						Pen barPen = ev.CcRank switch
 						{
+							0 => CcR0EdgePen,
 							1 => CcR1EdgePen,
 							2 => CcR2EdgePen,
 							_ => CcR3EdgePen,
@@ -2883,14 +3036,16 @@ public partial class ActorTimelineControl : UserControl
 							{
 								break;
 							}
-							if (ev.IsCast != drawCasts || !_owner.MatchesOutcomeFilter(ev))
+							bool isItemEv = string.Equals(ev.Outcome, "Item", StringComparison.OrdinalIgnoreCase);
+							bool isBgCast = ev.IsCast && !isItemEv;
+							if (isBgCast != drawCasts || !_owner.MatchesOutcomeFilter(ev))
 							{
 								continue;
 							}
-							double sz = ev.IsCast ? castIconSz : iconSz;
+							double sz = isBgCast ? castIconSz : iconSz;
 							double cx = MsToX(ev.OffsetMs, trackLeft, trackRight);
 							(_, int prio) = _owner.TickStyleFor(ev, isCc, isHeal);
-							if (ev.SkillId == lastSkillId && Math.Abs(cx - lastDrawnX) < 1.5 && prio <= lastPrio)
+							if (!isItemEv && ev.SkillId == lastSkillId && Math.Abs(cx - lastDrawnX) < 1.5 && prio <= lastPrio)
 							{
 								continue;
 							}

@@ -25,5 +25,6 @@ public enum EventKind : byte
 	ItemStack = 19,
 	LootRoll = 20,
 	GroupMemberLeft = 21,
-	AllianceMemberLeft = 22
+	AllianceMemberLeft = 22,
+	DuelStart = 23
 }

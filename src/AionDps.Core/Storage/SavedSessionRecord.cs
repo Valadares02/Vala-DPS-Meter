@@ -51,6 +51,16 @@ public sealed class SavedSessionRecord
 
 	public int EnemyKills { get; set; }
 
+	public bool IsDuel { get; set; }
+
+	public string DuelOpponent { get; set; } = "";
+
+	public int DuelWins { get; set; }
+
+	public int DuelLosses { get; set; }
+
+	public int DuelDraws { get; set; }
+
 	public SessionOutcome Outcome { get; set; }
 
 	public bool OutcomeManual { get; set; }
@@ -89,6 +99,10 @@ public sealed class SavedSessionRecord
 
 	public (int Friendly, int Enemy) GetTeamKills()
 	{
+		if (IsDuel && (DuelWins > 0 || DuelLosses > 0))
+		{
+			return (DuelWins, DuelLosses);
+		}
 		if (Actors.Count > 0 && IsCrossRaceBattlefield(MapId) && SelfRace <= 1)
 		{
 			int f = 0;
@@ -195,7 +209,7 @@ public sealed class SavedSessionRecord
 			return SavedChartData.SynthesizeFromLegacy(snap, out isLegacyTruncated);
 		}
 
-		if (contentFilter != SessionContentFilter.All)
+		if (contentFilter != SessionContentFilter.All && contentFilter != SessionContentFilter.Duel)
 		{
 			bool wantPvp = contentFilter == SessionContentFilter.Pvp;
 			bool isHomogeneous = wantPvp
@@ -256,7 +270,7 @@ public sealed class SavedSessionRecord
 				};
 			}
 		}
-		if (contentFilter != SessionContentFilter.All)
+		if (contentFilter != SessionContentFilter.All && contentFilter != SessionContentFilter.Duel)
 		{
 			bool wantPvp = contentFilter == SessionContentFilter.Pvp;
 			bool isHomogeneous = wantPvp
@@ -1122,6 +1136,16 @@ public sealed class SavedActor
 
 	public int Deaths { get; set; }
 
+	public bool IsDuel { get; set; }
+
+	public string DuelOpponent { get; set; } = "";
+
+	public int DuelWins { get; set; }
+
+	public int DuelLosses { get; set; }
+
+	public int DuelDraws { get; set; }
+
 	public uint OwnerId { get; set; }
 
 	public bool IsSelf { get; set; }
@@ -1578,6 +1602,16 @@ public sealed class SavedSessionSummary
 
 	public int Deaths { get; set; }
 
+	public bool IsDuel { get; set; }
+
+	public string DuelOpponent { get; set; } = "";
+
+	public int DuelWins { get; set; }
+
+	public int DuelLosses { get; set; }
+
+	public int DuelDraws { get; set; }
+
 	public SessionOutcome Outcome { get; set; }
 
 	public bool OutcomeManual { get; set; }
@@ -1612,6 +1646,11 @@ public sealed class SavedSessionSummary
 			TotalDamageTaken = r.TotalDamageTaken,
 			Kills = r.Kills,
 			Deaths = r.Deaths,
+			IsDuel = r.IsDuel,
+			DuelOpponent = r.DuelOpponent,
+			DuelWins = r.DuelWins,
+			DuelLosses = r.DuelLosses,
+			DuelDraws = r.DuelDraws,
 			Outcome = r.GetEffectiveOutcome(),
 			OutcomeManual = r.OutcomeManual,
 			ApGained = r.ApGained,

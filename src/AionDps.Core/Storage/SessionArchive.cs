@@ -12,7 +12,8 @@ public enum SessionContentFilter
 {
 	All,
 	Pvp,
-	Pve
+	Pve,
+	Duel
 }
 
 public sealed class SessionArchive
@@ -48,7 +49,7 @@ public sealed class SessionArchive
 		{
 			return;
 		}
-		if (record.FightCount <= 0 && record.TotalDamage <= 0 && record.TotalHealing <= 0 && record.TotalDamageTaken <= 0)
+		if (record.FightCount <= 0 && record.TotalDamage <= 0 && record.TotalHealing <= 0 && record.TotalDamageTaken <= 0 && !(record.IsDuel && (record.DuelWins + record.DuelLosses + record.DuelDraws > 0)))
 		{
 			return;
 		}
@@ -99,13 +100,17 @@ public sealed class SessionArchive
 				{
 					continue;
 				}
+				if (contentFilter == SessionContentFilter.Duel && !item.IsDuel)
+				{
+					continue;
+				}
 				if (contentFilter == SessionContentFilter.Pvp && !(item.PvpFightCount > 0 || item.Kills > 0))
 				{
 					continue;
 				}
 				if (contentFilter == SessionContentFilter.Pve)
 				{
-					bool hasPve = item.PveFightCount > 0 || (item.PvpFightCount == 0 && item.Kills == 0 && item.FightCount > 0);
+					bool hasPve = !item.IsDuel && (item.PveFightCount > 0 || (item.PvpFightCount == 0 && item.Kills == 0 && item.FightCount > 0));
 					if (!hasPve)
 					{
 						continue;
@@ -145,7 +150,14 @@ public sealed class SessionArchive
 				return null;
 			}
 			SavedSessionRecord? rec = JsonSerializer.Deserialize<SavedSessionRecord>(File.ReadAllText(fullPath), JsonOpts);
-			if (rec != null && rec.MapId != 0)
+			if (rec != null && rec.IsDuel)
+			{
+				if (!string.IsNullOrWhiteSpace(rec.DuelOpponent) && (string.IsNullOrWhiteSpace(rec.MapName) || !rec.MapName.StartsWith("Duel", StringComparison.OrdinalIgnoreCase)))
+				{
+					rec.MapName = $"Duel vs {rec.DuelOpponent}";
+				}
+			}
+			else if (rec != null && rec.MapId != 0)
 			{
 				string resolved = MapCatalog.Resolve(rec.MapId);
 				if (!string.IsNullOrWhiteSpace(resolved))
@@ -272,6 +284,7 @@ public sealed class SessionArchive
 			bool hit =
 				item.MapName.Contains(token, StringComparison.OrdinalIgnoreCase) ||
 				item.SelfName.Contains(token, StringComparison.OrdinalIgnoreCase) ||
+				(item.IsDuel && ("duel".Contains(token, StringComparison.OrdinalIgnoreCase) || item.DuelOpponent.Contains(token, StringComparison.OrdinalIgnoreCase))) ||
 				dateIso.Contains(token, StringComparison.OrdinalIgnoreCase) ||
 				dateEu.Contains(token, StringComparison.OrdinalIgnoreCase) ||
 				dateDashEu.Contains(token, StringComparison.OrdinalIgnoreCase) ||
@@ -340,7 +353,19 @@ public sealed class SessionArchive
 			existingFiles.Add(name);
 			if (byFile.TryGetValue(name, out SavedSessionSummary? cachedSummary))
 			{
-				if (cachedSummary.MapId != 0)
+				if (cachedSummary.IsDuel)
+				{
+					if (!string.IsNullOrWhiteSpace(cachedSummary.DuelOpponent))
+					{
+						string expected = $"Duel vs {cachedSummary.DuelOpponent}";
+						if (cachedSummary.MapName != expected)
+						{
+							cachedSummary.MapName = expected;
+							dirty = true;
+						}
+					}
+				}
+				else if (cachedSummary.MapId != 0)
 				{
 					string resolved = MapCatalog.Resolve(cachedSummary.MapId);
 					if (!string.IsNullOrWhiteSpace(resolved) && cachedSummary.MapName != resolved)

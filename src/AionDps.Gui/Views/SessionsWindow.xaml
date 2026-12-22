@@ -137,6 +137,7 @@
               <ToggleButton Name="ContentAll" Style="{StaticResource FollowFightChip}" Height="22" FontSize="11" Margin="6,0,0,0" IsChecked="True" Content="{res:Text ContentFilterAll}" Click="ContentAll_Click" />
               <ToggleButton Name="ContentPvp" Style="{StaticResource FollowFightChip}" Height="22" FontSize="11" Margin="4,0,0,0" Content="{res:Text ContentFilterPvp}" Click="ContentPvp_Click" />
               <ToggleButton Name="ContentPve" Style="{StaticResource FollowFightChip}" Height="22" FontSize="11" Margin="4,0,0,0" Content="{res:Text ContentFilterPve}" Click="ContentPve_Click" />
+              <ToggleButton Name="ContentDuel" Style="{StaticResource FollowFightChip}" Height="22" FontSize="11" Margin="4,0,0,0" Content="Duel" Click="ContentDuel_Click" />
             </StackPanel>
             <StackPanel Orientation="Horizontal">
               <ToggleButton Name="PresetAll" Style="{StaticResource FollowFightChip}" Height="22" FontSize="11" Margin="0,0,6,0" IsChecked="True" Content="{res:Text DatePresetAll}" Click="PresetAll_Click" />

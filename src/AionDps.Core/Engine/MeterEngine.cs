@@ -247,6 +247,8 @@ public sealed class MeterEngine : IDisposable
 
 	private readonly Dictionary<uint, HashSet<(uint, ushort)>> _effects = new Dictionary<uint, HashSet<(uint, ushort)>>();
 
+	private readonly Dictionary<(uint Effected, ushort SkillId), long> _lastConsumableEnd = new Dictionary<(uint, ushort), long>(64);
+
 	private HashSet<(uint, ushort)>? _effectCur;
 
 	private Dictionary<(uint, ushort), int>? _effectRemainingCur;
@@ -254,6 +256,14 @@ public sealed class MeterEngine : IDisposable
 	private uint _effectTarget;
 
 	private int _effectLeft;
+
+	private bool _inActiveDuel;
+
+	private uint _duelOpponentId;
+
+	private string _duelOpponentName = "";
+
+	private long _duelEndedMs;
 
 	private sealed class ActiveCc
 	{
@@ -266,6 +276,8 @@ public sealed class MeterEngine : IDisposable
 		public long ExpectedEndMs;
 		public int InitialRemainingMs;
 		public long EffectiveMs;
+		public long MissingSinceMs;
+		public long EffectiveAtMissingMs;
 		public Encounter? Encounter;
 	}
 
@@ -387,6 +399,19 @@ public sealed class MeterEngine : IDisposable
 	private const int FrozenSkillDepth = 30;
 
 	private const int TimelineDepth = 500;
+
+#if !PUBLIC_RELEASE
+	private SessionPacketRecorder? _packetRecorder;
+
+	public void AttachPacketRecorder(SessionPacketRecorder? recorder)
+	{
+		_packetRecorder = recorder;
+		if (recorder != null)
+		{
+			recorder.SetCurrentSession(_session.Guid);
+		}
+	}
+#endif
 
 	private static string ProcsActorName => MeterMeasure.Text("Procs");
 
@@ -593,6 +618,25 @@ public sealed class MeterEngine : IDisposable
 			}
 		}
 		bool attackerIsHostileNpc = attackerEnt != null && attackerEnt.Kind == EntityKind.Npc && attackerEnt.OwnerId == 0u && !attackerEnt.LooksLikePet;
+		if (_session.IsDuelSession)
+		{
+			uint selfId = _entities.SelfId;
+			bool involvesSelf = selfId != 0u && (num == selfId || targetId == selfId);
+			bool involvesOpp = _duelOpponentId != 0u && (num == _duelOpponentId || targetId == _duelOpponentId);
+			if (!involvesSelf && !involvesOpp)
+			{
+				return;
+			}
+			if (!_inActiveDuel && _duelEndedMs > 0L && timeMs - _duelEndedMs > 3000L && involvesSelf)
+			{
+				Entity? targetEnt = _entities.Get(targetId);
+				bool targetIsNpc = targetEnt != null && targetEnt.Kind == EntityKind.Npc && targetEnt.OwnerId == 0u && !targetEnt.LooksLikePet;
+				if (targetIsNpc || !involvesOpp)
+				{
+					StartNewSession(timeMs, 0L);
+				}
+			}
+		}
 		if (attackerIsHostileNpc && IsPvp(targetId))
 		{
 			if (_opt.PvpSessionsOnly)
@@ -1677,13 +1721,44 @@ public sealed class MeterEngine : IDisposable
 
 	private void FinalizeEffects(uint effected, HashSet<(uint, ushort)> cur, Dictionary<(uint, ushort), int>? remMap, long t)
 	{
-		if (_effects.TryGetValue(effected, out HashSet<(uint, ushort)> value))
+		_effects.TryGetValue(effected, out HashSet<(uint, ushort)>? prevEffects);
+		if (prevEffects != null)
 		{
-			foreach (var item in value)
+			foreach (var item in prevEffects)
 			{
 				if (item.Item1 == _entities.SelfId && !cur.Contains(item))
 				{
 					LogSelfEffect(effected, item.Item2, 0, ended: true, t);
+				}
+			}
+		}
+		Entity? effEnt = _entities.Get(effected);
+		if (effEnt != null && effEnt.Kind == EntityKind.Player)
+		{
+			foreach (var item in cur)
+			{
+				if (item.Item1 != 0 && item.Item1 != effected)
+				{
+					continue;
+				}
+				if (!IsConsumableSkill(item.Item2, out string consName, out string consIcon))
+				{
+					continue;
+				}
+				int rawRem = (remMap != null && remMap.TryGetValue(item, out int r)) ? r : 0;
+				long newEnd = (rawRem > 0) ? (t + rawRem) : 0L;
+				bool hadPrevEnd = _lastConsumableEnd.TryGetValue((effected, item.Item2), out long prevEnd);
+				if (newEnd > 0 && (!hadPrevEnd || newEnd > prevEnd))
+				{
+					_lastConsumableEnd[(effected, item.Item2)] = newEnd;
+				}
+				bool isNew = prevEffects != null
+					&& !prevEffects.Contains(item)
+					&& !prevEffects.Contains((0u, item.Item2))
+					&& !prevEffects.Contains((effected, item.Item2));
+				if (isNew && (!hadPrevEnd || (newEnd > 0 && newEnd > prevEnd + 5000L)))
+				{
+					RecordPlayerItemUse(effected, t, 0u, consName, consIcon);
 				}
 			}
 		}
@@ -1830,10 +1905,14 @@ public sealed class MeterEngine : IDisposable
 			{
 				foreach (ActiveCc a in activeList)
 				{
+					if (a.MissingSinceMs > 0L)
+					{
+						continue;
+					}
 					if (a.StartMs <= segStart && segStart < a.ExpectedEndMs)
 					{
 						int r = CcRules.PriorityRank(a.Category);
-						if (r > 0 && (r < winRank || (r == winRank && (a.StartMs < winStart || (a.StartMs == winStart && a.SkillId < winSkill)))))
+						if (r >= 0 && (r < winRank || (r == winRank && (a.StartMs < winStart || (a.StartMs == winStart && a.SkillId < winSkill)))))
 						{
 							winRank = r;
 							winStart = a.StartMs;
@@ -1851,7 +1930,7 @@ public sealed class MeterEngine : IDisposable
 					if (p.StartMs <= segStart && segStart < p.ExpectedEndMs)
 					{
 						int r = CcRules.PriorityRank(p.Category);
-						if (r > 0 && (r < winRank || (r == winRank && winActive == null && (p.StartMs < winStart || (p.StartMs == winStart && p.SkillId < winSkill)))))
+						if (r >= 0 && (r < winRank || (r == winRank && winActive == null && (p.StartMs < winStart || (p.StartMs == winStart && p.SkillId < winSkill)))))
 						{
 							winRank = r;
 							winStart = p.StartMs;
@@ -1881,15 +1960,31 @@ public sealed class MeterEngine : IDisposable
 			return;
 		}
 		AdvanceTargetCcClock(effected, t);
+		HashSet<ushort> presentSkills = new HashSet<ushort>(cur.Count);
+		foreach (var (_, sid) in cur)
+		{
+			if (sid != 0)
+			{
+				presentSkills.Add(sid);
+			}
+		}
 		if (_activeCc.TryGetValue(effected, out Dictionary<(uint, ushort), ActiveCc>? existingMap))
 		{
 			List<(uint, ushort)>? ended = null;
 			foreach (var (key, act) in existingMap)
 			{
-				if (!cur.Contains(key))
+				if (!cur.Contains(key) && !presentSkills.Contains(key.Item2) && !presentSkills.Contains(act.SkillId))
 				{
-					CommitActiveCc(act, t);
-					(ended ??= new List<(uint, ushort)>(4)).Add(key);
+					if (act.MissingSinceMs == 0L)
+					{
+						act.MissingSinceMs = t;
+						act.EffectiveAtMissingMs = act.EffectiveMs;
+					}
+					else if (t - act.MissingSinceMs >= 2000L)
+					{
+						CommitActiveCc(act, act.MissingSinceMs);
+						(ended ??= new List<(uint, ushort)>(4)).Add(key);
+					}
 				}
 			}
 			if (ended != null)
@@ -1950,23 +2045,69 @@ public sealed class MeterEngine : IDisposable
 				continue;
 			}
 			int clampedRem = Math.Clamp(rawRem, 200, 60000);
-			long inheritedEff = CancelPendingSpellCc(effected, ownerId, info.Category, skillId);
-			if (existingMap != null && existingMap.TryGetValue((effector, skillId), out ActiveCc? active))
+			long inheritedEff = CancelPendingSpellCc(effected, ownerId, info.Category, skillId, out ushort inheritedSkillId);
+			ushort resolvedSkillId = (CcRules.IsGenericStatusSkill(skillId) && inheritedSkillId != 0 && !CcRules.IsGenericStatusSkill(inheritedSkillId))
+				? inheritedSkillId
+				: skillId;
+			ActiveCc? active = null;
+			if (existingMap != null && !existingMap.TryGetValue((effector, skillId), out active))
 			{
-				long expectedRem = active.ExpectedEndMs - t;
-				if (clampedRem > expectedRem + 750L)
+				foreach (ActiveCc cand in existingMap.Values)
 				{
-					CommitActiveCc(active, t);
-					active.OwnerId = ownerId;
-					active.StartMs = t;
-					active.InitialRemainingMs = clampedRem;
-					active.ExpectedEndMs = t + clampedRem;
-					active.EffectiveMs = inheritedEff;
-					active.Encounter = ResolveCcEncounter(effected, t);
+					if (cand.SkillId == skillId)
+					{
+						active = cand;
+						break;
+					}
 				}
-				else if (t + clampedRem < active.ExpectedEndMs)
+			}
+			if (active != null)
+			{
+				if (active.MissingSinceMs > 0L)
 				{
-					active.ExpectedEndMs = t + clampedRem;
+					long newEnd = t + clampedRem;
+					bool sameInstance = newEnd <= active.ExpectedEndMs + 750L || Math.Abs(newEnd - active.ExpectedEndMs) <= 1200L;
+					if (sameInstance)
+					{
+						long gap = Math.Max(0L, t - active.MissingSinceMs);
+						active.EffectiveMs = Math.Min(active.InitialRemainingMs, active.EffectiveAtMissingMs + gap);
+						active.MissingSinceMs = 0L;
+						active.EffectiveAtMissingMs = 0L;
+						if (newEnd < active.ExpectedEndMs)
+						{
+							active.ExpectedEndMs = newEnd;
+						}
+					}
+					else
+					{
+						CommitActiveCc(active, active.MissingSinceMs);
+						active.MissingSinceMs = 0L;
+						active.EffectiveAtMissingMs = 0L;
+						active.OwnerId = ownerId;
+						active.StartMs = t;
+						active.InitialRemainingMs = clampedRem;
+						active.ExpectedEndMs = newEnd;
+						active.EffectiveMs = inheritedEff;
+						active.Encounter = ResolveCcEncounter(effected, t);
+					}
+				}
+				else
+				{
+					long expectedRem = active.ExpectedEndMs - t;
+					if (clampedRem > expectedRem + 750L)
+					{
+						CommitActiveCc(active, t);
+						active.OwnerId = ownerId;
+						active.StartMs = t;
+						active.InitialRemainingMs = clampedRem;
+						active.ExpectedEndMs = t + clampedRem;
+						active.EffectiveMs = inheritedEff;
+						active.Encounter = ResolveCcEncounter(effected, t);
+					}
+					else if (t + clampedRem < active.ExpectedEndMs)
+					{
+						active.ExpectedEndMs = t + clampedRem;
+					}
 				}
 			}
 			else
@@ -1980,7 +2121,7 @@ public sealed class MeterEngine : IDisposable
 				{
 					TargetId = effected,
 					OwnerId = ownerId,
-					SkillId = skillId,
+					SkillId = resolvedSkillId,
 					Category = info.Category,
 					IsGodstone = info.IsGodstone,
 					StartMs = t,
@@ -1999,14 +2140,24 @@ public sealed class MeterEngine : IDisposable
 		{
 			return;
 		}
-		long durMs = Math.Min(act.EffectiveMs, act.InitialRemainingMs);
+		long rawEff = (act.MissingSinceMs > 0L) ? act.EffectiveAtMissingMs : act.EffectiveMs;
+		long commitEnd = (act.MissingSinceMs > 0L) ? act.MissingSinceMs : endMs;
+		long durMs = Math.Min(rawEff, act.InitialRemainingMs);
 		if (durMs <= 0)
 		{
-			return;
+			if (act.InitialRemainingMs <= 0 && commitEnd <= act.StartMs)
+			{
+				return;
+			}
+			durMs = 0L;
 		}
-		if (durMs < 100L)
+		else if (durMs < 100L)
 		{
 			durMs = 100L;
+		}
+		if (durMs == 0L && CcRules.IsGenericStatusSkill(act.SkillId))
+		{
+			return;
 		}
 		bool targetIsPvp = IsPvp(act.TargetId);
 		bool applierIsPlayer = IsRealPlayerActor(act.OwnerId);
@@ -2074,22 +2225,27 @@ public sealed class MeterEngine : IDisposable
 		if (enc != null)
 		{
 			enc.AddCc(act.StartMs, act.OwnerId, act.TargetId, durMs, act.SkillId, act.Category, act.IsGodstone);
-			if (endMs > enc.LastDamageMs)
+			if (commitEnd > enc.LastDamageMs)
 			{
-				enc.LastDamageMs = endMs;
+				enc.LastDamageMs = commitEnd;
 			}
 		}
 	}
 
-	private long CancelPendingSpellCc(uint targetId, uint ownerId, CcCategory category, ushort skillId)
+	private long CancelPendingSpellCc(uint targetId, uint ownerId, CcCategory category, ushort skillId, out ushort inheritedSkillId)
 	{
 		long inherited = 0L;
+		inheritedSkillId = 0;
 		for (int i = _pendingSpellCc.Count - 1; i >= 0; i--)
 		{
 			PendingSpellCc p = _pendingSpellCc[i];
 			if (p.TargetId == targetId && p.OwnerId == ownerId && (p.Category == category || p.SkillId == skillId))
 			{
 				inherited += p.EffectiveMs;
+				if (inheritedSkillId == 0 && p.SkillId != 0 && !CcRules.IsGenericStatusSkill(p.SkillId))
+				{
+					inheritedSkillId = p.SkillId;
+				}
 				_pendingSpellCc.RemoveAt(i);
 			}
 		}
@@ -2360,7 +2516,7 @@ public sealed class MeterEngine : IDisposable
 		{
 			foreach (ActiveCc act in map.Values)
 			{
-				if (now >= act.ExpectedEndMs)
+				if (now >= act.ExpectedEndMs || (act.MissingSinceMs > 0L && now >= act.MissingSinceMs + 2000L))
 				{
 					(targetsToAdvance ??= new HashSet<uint>()).Add(tid);
 					break;
@@ -2422,9 +2578,9 @@ public sealed class MeterEngine : IDisposable
 			List<(uint, ushort)>? expired = null;
 			foreach (var (key, act) in map)
 			{
-				if (now >= act.ExpectedEndMs)
+				if (now >= act.ExpectedEndMs || (act.MissingSinceMs > 0L && now >= act.MissingSinceMs + 2000L))
 				{
-					CommitActiveCc(act, act.ExpectedEndMs);
+					CommitActiveCc(act, (act.MissingSinceMs > 0L) ? act.MissingSinceMs : act.ExpectedEndMs);
 					(expired ??= new List<(uint, ushort)>(4)).Add(key);
 				}
 			}
@@ -2884,6 +3040,12 @@ public sealed class MeterEngine : IDisposable
 				continue;
 			}
 			num = 0;
+#if !PUBLIC_RELEASE
+			if (_source.IsRealTime)
+			{
+				_packetRecorder?.WritePacket(in meta, dest.Slice(0, copied));
+			}
+#endif
 			long num5 = _source.ToMillis(in meta);
 			ulong sessionId = _source.SessionId;
 			long lost2 = _source.Lost;
@@ -3135,13 +3297,12 @@ public sealed class MeterEngine : IDisposable
 		case EventKind.LootRoll:
 			OnLootRoll(in ev);
 			break;
-		case EventKind.DuelResult:
-		{
-			DuelsSeen++;
-			uint selfId = _entities.SelfId;
-			Raise(new Notification(NotificationKind.Duel, ProcKind.None, ev.Name ?? "", ev.Damage, 0, _entities.FindPlayer(ev.Name)?.Class ?? PlayerClass.Unknown, (selfId != 0) ? _entities.Display(selfId) : "", _entities.Get(selfId)?.Class ?? PlayerClass.Unknown));
+		case EventKind.DuelStart:
+			HandleDuelStart(ev.TimeMs, ev.SourceId);
 			break;
-		}
+		case EventKind.DuelResult:
+			HandleDuelResult(ev.TimeMs, ev.Damage, ev.Name ?? "");
+			break;
 		case EventKind.EffectList:
 			_effectTarget = ev.TargetId;
 			_effectLeft = ev.Damage;
@@ -3637,7 +3798,7 @@ public sealed class MeterEngine : IDisposable
 	{
 		if (t > 0L)
 		{
-			if (_session.CurrentBattleHasActivity && _session.LastCombatMs > 0L && t - _session.LastCombatMs >= 30000L)
+			if (!_inActiveDuel && _session.CurrentBattleHasActivity && _session.LastCombatMs > 0L && t - _session.LastCombatMs >= 30000L)
 			{
 				_session.CurrentBattleIndex++;
 				_session.CurrentBattleHasActivity = false;
@@ -3768,6 +3929,9 @@ public sealed class MeterEngine : IDisposable
 		_reader?.Join(500);
 		_aggregator?.Join(500);
 		FlushSessionOnDispose();
+#if !PUBLIC_RELEASE
+		_packetRecorder?.Dispose();
+#endif
 		_cts.Dispose();
 		_source.Dispose();
 	}
@@ -3832,10 +3996,12 @@ public sealed class MeterEngine : IDisposable
 		_castTable.Clear();
 		_recentCasts.Clear();
 		_dotCrit.Clear();
+		_lastConsumableEnd.Clear();
 		bool hasDamage = _opt.PvpSessionsOnly
 			? (_session.PvpTotals.TotalDamage > 0L || _session.PvpTotals.Actors.Values.Any((CombatantStats st) => st.TotalDamage > 0L || st.DamageTaken > 0L) || _session.Fights.Any((Encounter f) => IsPvpEncounter(f) && f.TotalDamage > 0L))
 			: (_session.TotalDamage > 0L || _session.DetachedDamage > 0L || _session.Totals.Actors.Values.Any((CombatantStats st) => st.TotalDamage > 0L || st.DamageTaken > 0L));
-		if (!hasDamage)
+		bool hasDuelResult = _session.IsDuelSession && (_session.DuelWins + _session.DuelLosses + _session.DuelDraws > 0);
+		if (!hasDamage && !hasDuelResult)
 		{
 			_session = new Session
 			{
@@ -3850,6 +4016,13 @@ public sealed class MeterEngine : IDisposable
 			_selectedBattle = 0;
 			_selectedBossEncounter = 0;
 			_autoTarget = 0u;
+			_inActiveDuel = false;
+			_duelOpponentId = 0u;
+			_duelOpponentName = "";
+			_duelEndedMs = 0L;
+#if !PUBLIC_RELEASE
+			_packetRecorder?.OnSessionEnded(_session.Guid);
+#endif
 			return;
 		}
 		long num = endAt;
@@ -3895,12 +4068,179 @@ public sealed class MeterEngine : IDisposable
 			MapName = MapCatalog.Resolve(_currentMap),
 			SelfName = ((_entities.SelfId != 0) ? _entities.Display(_entities.SelfId) : "")
 		};
+#if !PUBLIC_RELEASE
+		_packetRecorder?.OnSessionEnded(_session.Guid);
+#endif
 		_autoTarget = 0u;
 		_selectedBattle = 0;
 		_selectedBossEncounter = 0;
 		_bossAutoLocked = false;
 		_bossAutoLockDismissedIndex = 0;
+		_inActiveDuel = false;
+		_duelOpponentId = 0u;
+		_duelOpponentName = "";
+		_duelEndedMs = 0L;
 		_viewSession = ((keepViewing && _viewSession == 0) ? _sessions[0].Index : 0);
+	}
+
+	private void HandleDuelStart(long timeMs, uint oppId)
+	{
+		string oppName = (oppId != 0u) ? _entities.Display(oppId) : "";
+		if (oppName.StartsWith('#') || string.IsNullOrWhiteSpace(oppName))
+		{
+			oppName = "";
+		}
+		bool sameOpponent = _session.IsDuelSession && (
+			(oppId != 0u && _session.DuelOpponentId == oppId) ||
+			(!string.IsNullOrEmpty(oppName) && string.Equals(_session.DuelOpponentName, oppName, StringComparison.OrdinalIgnoreCase)));
+		if (sameOpponent)
+		{
+			FlushAllCc(timeMs);
+			foreach (Encounter enc in _live.Values.ToList())
+			{
+				if (!enc.Closed)
+				{
+					FinishEncounter(enc, "duel_rematch", timeMs);
+				}
+			}
+			if (_session.CurrentBattleHasActivity)
+			{
+				_session.CurrentBattleIndex++;
+				_session.CurrentBattleHasActivity = false;
+			}
+			if (_session.DuelOpponentId == 0u && oppId != 0u)
+			{
+				_session.DuelOpponentId = oppId;
+			}
+			if (string.IsNullOrEmpty(_session.DuelOpponentName) && !string.IsNullOrEmpty(oppName))
+			{
+				_session.DuelOpponentName = oppName;
+				_session.MapName = $"Duel vs {oppName}";
+			}
+		}
+		else
+		{
+			StartNewSession(timeMs, 0L);
+			_session.IsDuelSession = true;
+			_session.DuelOpponentId = oppId;
+			_session.DuelOpponentName = oppName;
+			_session.MapName = string.IsNullOrEmpty(oppName) ? "Duel" : $"Duel vs {oppName}";
+		}
+		_inActiveDuel = true;
+		_duelOpponentId = oppId;
+		_duelOpponentName = _session.DuelOpponentName;
+		_duelEndedMs = 0L;
+	}
+
+	private void HandleDuelResult(long timeMs, int resultRaw, string rawOppName)
+	{
+		DuelsSeen++;
+		uint selfId = _entities.SelfId;
+		Entity? oppEnt = (!string.IsNullOrWhiteSpace(rawOppName)) ? _entities.FindPlayer(rawOppName) : null;
+		uint oppId = oppEnt?.Id ?? ((_duelOpponentId != 0u) ? _duelOpponentId : _session.DuelOpponentId);
+		if (oppEnt == null && oppId != 0u)
+		{
+			oppEnt = _entities.Get(oppId);
+		}
+		string oppName = !string.IsNullOrWhiteSpace(rawOppName) ? rawOppName : (!string.IsNullOrEmpty(_session.DuelOpponentName) ? _session.DuelOpponentName : ((oppId != 0u) ? _entities.Display(oppId) : ""));
+		if (oppName.StartsWith('#'))
+		{
+			oppName = "";
+		}
+		string selfName = (selfId != 0u) ? _entities.Display(selfId) : "";
+		PlayerClass selfCls = (selfId != 0u) ? (_entities.Get(selfId)?.Class ?? PlayerClass.Unknown) : PlayerClass.Unknown;
+		PlayerClass oppCls = oppEnt?.Class ?? PlayerClass.Unknown;
+
+		Raise(new Notification(NotificationKind.Duel, ProcKind.None, oppName, resultRaw, 0, oppCls, selfName, selfCls));
+
+		if (!_session.IsDuelSession)
+		{
+			_session.IsDuelSession = true;
+			_session.DuelOpponentId = oppId;
+			_session.DuelOpponentName = oppName;
+			_session.MapName = string.IsNullOrEmpty(oppName) ? "Duel" : $"Duel vs {oppName}";
+		}
+		else
+		{
+			if (_session.DuelOpponentId == 0u && oppId != 0u)
+			{
+				_session.DuelOpponentId = oppId;
+			}
+			if (string.IsNullOrEmpty(_session.DuelOpponentName) && !string.IsNullOrEmpty(oppName))
+			{
+				_session.DuelOpponentName = oppName;
+				_session.MapName = $"Duel vs {oppName}";
+			}
+		}
+
+		DuelOutcome outcome = (DuelOutcome)resultRaw;
+		if (outcome == DuelOutcome.Won)
+		{
+			_session.DuelWins++;
+			_session.Kills++;
+			if (selfId != 0u)
+			{
+				_session.ScoreOf(selfId).Kills++;
+			}
+			if (oppId != 0u)
+			{
+				_session.ScoreOf(oppId).Deaths++;
+			}
+			_session.LogPvp(new Session.PvpEvent(timeMs, selfId, selfName, selfCls, oppId, oppName, oppCls));
+		}
+		else if (outcome == DuelOutcome.Lost)
+		{
+			_session.DuelLosses++;
+			_session.Deaths++;
+			if (selfId != 0u)
+			{
+				_session.ScoreOf(selfId).Deaths++;
+			}
+			if (oppId != 0u)
+			{
+				_session.ScoreOf(oppId).Kills++;
+			}
+			_session.LogPvp(new Session.PvpEvent(timeMs, oppId, oppName, oppCls, selfId, selfName, selfCls));
+		}
+		else
+		{
+			_session.DuelDraws++;
+		}
+
+		if (_session.DuelWins > _session.DuelLosses)
+		{
+			_session.Outcome = SessionOutcome.Win;
+		}
+		else if (_session.DuelLosses > _session.DuelWins)
+		{
+			_session.Outcome = SessionOutcome.Lose;
+		}
+		else
+		{
+			_session.Outcome = SessionOutcome.Unknown;
+		}
+		_session.OutcomeAuthoritative = true;
+
+		FlushAllCc(timeMs);
+		foreach (Encounter enc in _live.Values.ToList())
+		{
+			if (!enc.Closed)
+			{
+				FinishEncounter(enc, "duel_ended", timeMs);
+			}
+		}
+		_inActiveDuel = false;
+		_duelOpponentId = oppId;
+		_duelOpponentName = _session.DuelOpponentName;
+		_duelEndedMs = timeMs;
+		_session.EndMs = timeMs;
+		_session.EndedUtc = DateTimeOffset.UtcNow;
+
+		SavedSessionRecord? duelRec = BuildSavedSessionRecord(_session, timeMs);
+		if (duelRec != null)
+		{
+			EmitSessionSaved(duelRec);
+		}
 	}
 
 	private void MaybeCloseEncounter(long now)
@@ -4156,6 +4496,14 @@ public sealed class MeterEngine : IDisposable
 		_entities.Touch(caster, ev.TimeMs);
 		uint num = (_opt.AttributeSummonsToOwner ? _entities.ResolveOwner(caster) : caster);
 		uint target = (_opt.AttributeSummonsToOwner ? _entities.ResolveOwner(ev.TargetId) : ev.TargetId);
+		if (_session.IsDuelSession)
+		{
+			uint selfId = _entities.SelfId;
+			if (num != selfId && target != selfId && num != _duelOpponentId && target != _duelOpponentId)
+			{
+				return;
+			}
+		}
 		if (_opt.PvpSessionsOnly && !IsRealPlayerActor(num))
 		{
 			return;
@@ -4174,6 +4522,10 @@ public sealed class MeterEngine : IDisposable
 			FlushPrebuffs(encounter, num, ev.TimeMs);
 		}
 		encounter.AddHealing(ev.TimeMs, num, ev.Damage, ev.SkillId, ev.TargetId, estimated);
+		if (ev.SourceId != 0 && IsConsumableSkill(ev.SkillId, out string healConsName, out string healConsIcon))
+		{
+			RecordPlayerItemUse(num, ev.TimeMs, 0u, healConsName, healConsIcon);
+		}
 		void KeepUnassigned(HealingAssignment reason)
 		{
 			_session.RecordUnassignedHeal(new UnassignedHeal(ev.TimeMs, ev.SourceId, ev.TargetId, ev.SkillId, ev.Damage, reason));
@@ -4408,12 +4760,25 @@ public sealed class MeterEngine : IDisposable
 			num2 = (_stacks.TryGetValue(ev.SourceId, out value) ? value.Item2 : (-1));
 		}
 		_stacks[ev.SourceId] = (num, ev.Amount);
-		if (!ev.Replay && num != 0 && num2 > 0 && ev.Amount == num2 - 1 && IsDispelPotionItem(num))
+		if (!ev.Replay && num != 0 && num2 > 0 && ev.Amount < num2)
 		{
 			uint selfId = _entities.SelfId;
 			if (selfId != 0)
 			{
-				FlushSyntheticCcWhere(selfId, ev.TimeMs, static c => c is CcCategory.Root or CcCategory.Sleep or CcCategory.Silence or CcCategory.Blind or CcCategory.Bind or CcCategory.Paralyze or CcCategory.Polymorph);
+				if (ev.Amount == num2 - 1 && IsDispelPotionItem(num))
+				{
+					FlushSyntheticCcWhere(selfId, ev.TimeMs, static c => c is CcCategory.Root or CcCategory.Sleep or CcCategory.Silence or CcCategory.Blind or CcCategory.Bind or CcCategory.Paralyze or CcCategory.Polymorph);
+				}
+				ItemInfo? info = _names?.ResolveItem(num);
+				if (IsTimelineConsumableItem(num, info))
+				{
+					string itemName = (info.HasValue && !string.IsNullOrWhiteSpace(info.Value.Name)) ? info.Value.Name : (ev.Name ?? "");
+					string itemIcon = (info.HasValue && !string.IsNullOrWhiteSpace(info.Value.Icon)) ? info.Value.Icon : "";
+					if (!string.IsNullOrWhiteSpace(itemName))
+					{
+						RecordPlayerItemUse(selfId, ev.TimeMs, num, itemName, itemIcon);
+					}
+				}
 			}
 		}
 		if (ev.Replay || !IsPickup(ev.Damage))
@@ -4449,6 +4814,91 @@ public sealed class MeterEngine : IDisposable
 		}
 		return itemName.IndexOf("Healing Potion", StringComparison.OrdinalIgnoreCase) >= 0
 			|| itemName.IndexOf("Health Potion", StringComparison.OrdinalIgnoreCase) >= 0;
+	}
+
+	private static bool IsTimelineConsumableItem(uint templateId, ItemInfo? info)
+	{
+		if (templateId < 160000000u || templateId >= 165000000u)
+		{
+			return false;
+		}
+		if (templateId is >= 163000000u and < 164000000u)
+		{
+			return false;
+		}
+		return info.HasValue && !string.IsNullOrWhiteSpace(info.Value.Name);
+	}
+
+	private bool IsConsumableSkill(ushort skillId, out string name, out string icon)
+	{
+		name = "";
+		icon = "";
+		if (skillId == 0 || _names == null)
+		{
+			return false;
+		}
+		string? skIcon = _names.SkillIcon(skillId);
+		string? skName = _names.ResolveSkill(skillId);
+		if (!string.IsNullOrEmpty(skName) && (skName.Contains("_SHAPE_INVISIBLE", StringComparison.OrdinalIgnoreCase) || skName.StartsWith("Classic_Candy_SHAPE_", StringComparison.OrdinalIgnoreCase)))
+		{
+			return false;
+		}
+		bool isItemIcon = !string.IsNullOrEmpty(skIcon) && skIcon.StartsWith("icon_item", StringComparison.OrdinalIgnoreCase);
+		bool isConsumableName = false;
+		if (!isItemIcon && skillId >= 9000 && !string.IsNullOrEmpty(skName))
+		{
+			isConsumableName =
+				skName.Contains("Potion", StringComparison.OrdinalIgnoreCase) ||
+				skName.Contains("Serum", StringComparison.OrdinalIgnoreCase) ||
+				skName.Contains("Scroll", StringComparison.OrdinalIgnoreCase) ||
+				skName.Contains("Jelly", StringComparison.OrdinalIgnoreCase) ||
+				skName.Contains("Elixir", StringComparison.OrdinalIgnoreCase) ||
+				skName.Contains("Panacea", StringComparison.OrdinalIgnoreCase) ||
+				skName.Contains("Resurrection", StringComparison.OrdinalIgnoreCase) ||
+				skName.Contains("Candy", StringComparison.OrdinalIgnoreCase) ||
+				skName.Contains("Food", StringComparison.OrdinalIgnoreCase) ||
+				skName.Contains("Vial", StringComparison.OrdinalIgnoreCase) ||
+				skName.Contains("Draught", StringComparison.OrdinalIgnoreCase);
+		}
+		if (!isItemIcon && !isConsumableName)
+		{
+			return false;
+		}
+		name = !string.IsNullOrWhiteSpace(skName) ? skName : MeterMeasure.Format("SkillFallback", skillId);
+		icon = skIcon ?? "";
+		return true;
+	}
+
+	private void RecordPlayerItemUse(uint actorId, long t, uint templateId, string name, string icon)
+	{
+		if (actorId == 0u || string.IsNullOrWhiteSpace(name))
+		{
+			return;
+		}
+		if (_session.StartMs == 0L)
+		{
+			_session.StartMs = t;
+		}
+		long totBase = _session.StartMs;
+		int totOff = (int)Math.Clamp(t - totBase, 0L, int.MaxValue);
+		_session.Totals.Actor(actorId).RecordItemUse(totOff, templateId, name, icon);
+		if (_session.IsDuelSession || _opt.PvpSessionsOnly)
+		{
+			int pvpOff = (int)Math.Clamp(t - totBase, 0L, int.MaxValue);
+			_session.PvpTotals.Actor(actorId).RecordItemUse(pvpOff, templateId, name, icon);
+		}
+		foreach (Encounter enc in _live.Values)
+		{
+			if (enc.Closed || enc.RearmStart)
+			{
+				continue;
+			}
+			if (enc.Actors.ContainsKey(actorId) || enc.TargetId == actorId || _inActiveDuel)
+			{
+				int encOff = (int)Math.Clamp(t - enc.StartMs, 0L, int.MaxValue);
+				enc.Actor(actorId).RecordItemUse(encOff, templateId, name, icon);
+			}
+		}
 	}
 
 	private void NoteLoot(string? looter, uint templateId, long count, long t)
@@ -5905,8 +6355,17 @@ public sealed class MeterEngine : IDisposable
 				actorRow.CcSources = FinalizeCounterparts(ccSourcesOf[num2]);
 				if (logOf.TryGetValue(num2, out List<(long, CombatantStats)> value2) && value2.Count > 0)
 				{
+					List<ItemUseRecord>? liveTotItems = null;
+					if (battleFilter <= 0)
+					{
+						Encounter totEnc = pvpOnly ? session.PvpTotals : session.Totals;
+						if (totEnc.Actors.TryGetValue(num2, out CombatantStats? totSt) && totSt.ItemLog != null && totSt.ItemLog.Count > 0)
+						{
+							liveTotItems = totSt.ItemLog;
+						}
+					}
 					value = actorRow;
-					(List<TimelineRow>, bool) tuple = MergeTimeline(value2, num);
+					(List<TimelineRow>, bool) tuple = MergeTimeline(value2, num, liveTotItems, session.StartMs);
 					IReadOnlyList<TimelineRow> item2 = tuple.Item1;
 					actorRow.Timeline = item2;
 					value.TimelineTruncated = tuple.Item2;
@@ -6189,7 +6648,8 @@ public sealed class MeterEngine : IDisposable
 			{
 				bool hasLog = value3.Log != null && value3.Log.Count > 0;
 				bool hasTaken = value3.TakenLog != null && value3.TakenLog.Count > 0;
-				if (hasLog || hasTaken)
+				bool hasItems = value3.ItemLog != null && value3.ItemLog.Count > 0;
+				if (hasLog || hasTaken || hasItems)
 				{
 					if (!logOf.TryGetValue(_skillFocus, out List<(long, CombatantStats)> value4))
 					{
@@ -6229,9 +6689,10 @@ public sealed class MeterEngine : IDisposable
 		return timelineRow;
 	}
 
-	private (List<TimelineRow>, bool) MergeTimeline(List<(long Start, CombatantStats Stats)> buckets, long axis)
+	private (List<TimelineRow>, bool) MergeTimeline(List<(long Start, CombatantStats Stats)> buckets, long axis, List<ItemUseRecord>? extraItems = null, long extraItemsBase = 0L)
 	{
-		List<(int, HitRecord)> list = new List<(int, HitRecord)>();
+		List<(int At, HitRecord? H, ItemUseRecord? Item)> list = new List<(int, HitRecord?, ItemUseRecord?)>();
+		List<(int At, string Name)> seenItems = new List<(int, string)>();
 		bool item = false;
 		foreach (var (num, combatantStats) in buckets)
 		{
@@ -6239,26 +6700,82 @@ public sealed class MeterEngine : IDisposable
 			{
 				item = true;
 			}
-			if (combatantStats.Log == null)
-			{
-				continue;
-			}
 			long num2 = num - axis;
-			for (int i = 0; i < combatantStats.Log.Count; i++)
+			if (combatantStats.Log != null)
 			{
-				if (!IsEchoedCast(combatantStats.Log, i))
+				for (int i = 0; i < combatantStats.Log.Count; i++)
 				{
-					list.Add(((int)(num2 + combatantStats.Log[i].OffsetMs), combatantStats.Log[i]));
+					if (!IsEchoedCast(combatantStats.Log, i))
+					{
+						list.Add(((int)(num2 + combatantStats.Log[i].OffsetMs), combatantStats.Log[i], null));
+					}
+				}
+			}
+			if (extraItems == null && combatantStats.ItemLog != null)
+			{
+				for (int i = 0; i < combatantStats.ItemLog.Count; i++)
+				{
+					ItemUseRecord ir = combatantStats.ItemLog[i];
+					int at = (int)(num2 + ir.OffsetMs);
+					if (!HasNearbyItem(seenItems, at, ir.Name))
+					{
+						seenItems.Add((at, ir.Name));
+						list.Add((at, null, ir));
+					}
 				}
 			}
 		}
-		list.Sort(((int At, HitRecord H) x, (int At, HitRecord H) y) => x.At.CompareTo(y.At));
-		List<TimelineRow> list2 = new List<TimelineRow>(list.Count);
-		foreach (var (at, h) in list)
+		if (extraItems != null)
 		{
-			list2.Add(ToTimelineRow(h, at));
+			long extraOff = extraItemsBase - axis;
+			for (int i = 0; i < extraItems.Count; i++)
+			{
+				ItemUseRecord ir = extraItems[i];
+				int at = (int)(extraOff + ir.OffsetMs);
+				if (!HasNearbyItem(seenItems, at, ir.Name))
+				{
+					seenItems.Add((at, ir.Name));
+					list.Add((at, null, ir));
+				}
+			}
+		}
+		list.Sort(((int At, HitRecord? H, ItemUseRecord? Item) x, (int At, HitRecord? H, ItemUseRecord? Item) y) => x.At.CompareTo(y.At));
+		List<TimelineRow> list2 = new List<TimelineRow>(list.Count);
+		foreach (var (at, h, ir) in list)
+		{
+			if (h.HasValue)
+			{
+				list2.Add(ToTimelineRow(h.Value, at));
+			}
+			else if (ir.HasValue)
+			{
+				list2.Add(new TimelineRow
+				{
+					OffsetMs = at,
+					Time = Num.Offset(at),
+					SkillId = 0,
+					Name = ir.Value.Name,
+					IconName = ir.Value.IconName,
+					Damage = 0,
+					IsCast = true,
+					Outcome = "Item",
+					Target = ""
+				});
+			}
 		}
 		return (list2, item);
+	}
+
+	private static bool HasNearbyItem(List<(int At, string Name)> seen, int at, string name)
+	{
+		for (int i = 0; i < seen.Count; i++)
+		{
+			if (Math.Abs(seen[i].At - at) <= 1500 && string.Equals(seen[i].Name, name, StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private TimelineRow ToHealTimelineRow(HitRecord h, int at)
@@ -7663,6 +8180,9 @@ public sealed class MeterEngine : IDisposable
 
 	private void EmitSessionSaved(SavedSessionRecord record)
 	{
+#if !PUBLIC_RELEASE
+		_packetRecorder?.OnSessionSaved(record);
+#endif
 		Action<SavedSessionRecord>? handler = SessionSaved;
 		if (handler == null)
 		{
@@ -7682,6 +8202,10 @@ public sealed class MeterEngine : IDisposable
 
 	private (int Friendly, int Enemy) ComputeTeamKills(Session session)
 	{
+		if (session.IsDuelSession)
+		{
+			return (session.DuelWins, session.DuelLosses);
+		}
 		int friendly = 0;
 		int enemy = 0;
 		uint selfId = _entities.SelfId;
@@ -7723,7 +8247,7 @@ public sealed class MeterEngine : IDisposable
 	private SavedSessionRecord? BuildSavedSessionRecord(Session s, long now)
 	{
 		uint checkMapId = (s.MapId != 0) ? s.MapId : _currentMap;
-		if (_opt.SaveInstanceSessionsOnly && !(checkMapId >= 300000000u && checkMapId < 400000000u) && !_currentMapPersonal)
+		if (_opt.SaveInstanceSessionsOnly && !s.IsDuelSession && !(checkMapId >= 300000000u && checkMapId < 400000000u) && !_currentMapPersonal)
 		{
 			return null;
 		}
@@ -7731,7 +8255,8 @@ public sealed class MeterEngine : IDisposable
 		bool hasDamage = pvpOnly
 			? (s.PvpTotals.TotalDamage > 0L || s.PvpTotals.Actors.Values.Any((CombatantStats st) => st.TotalDamage > 0L || st.DamageTaken > 0L) || s.Fights.Any((Encounter f) => IsPvpEncounter(f) && f.TotalDamage > 0L))
 			: (s.TotalDamage > 0L || s.DetachedDamage > 0L || s.Totals.Actors.Values.Any((CombatantStats st) => st.TotalDamage > 0L || st.DamageTaken > 0L));
-		if (!hasDamage)
+		bool hasDuelResult = s.IsDuelSession && (s.DuelWins + s.DuelLosses + s.DuelDraws > 0);
+		if (!hasDamage && !hasDuelResult)
 		{
 			return null;
 		}
@@ -7761,7 +8286,7 @@ public sealed class MeterEngine : IDisposable
 		{
 			foreach (var (aid, st) in f.Actors)
 			{
-				if ((st.Log != null && st.Log.Count > 0) || (st.TakenLog != null && st.TakenLog.Count > 0))
+				if ((st.Log != null && st.Log.Count > 0) || (st.TakenLog != null && st.TakenLog.Count > 0) || (st.ItemLog != null && st.ItemLog.Count > 0))
 				{
 					if (!sessionLogs.TryGetValue(aid, out List<(long, CombatantStats)>? bucket))
 					{
@@ -7779,9 +8304,15 @@ public sealed class MeterEngine : IDisposable
 				row.Kills = sc.Kills;
 				row.Deaths = sc.Deaths;
 			}
+			List<ItemUseRecord>? totItems = null;
+			long totItemsBase = s.StartMs;
+			if (sourceTotals.Actors.TryGetValue(row.Id, out CombatantStats? totSt) && totSt.ItemLog != null && totSt.ItemLog.Count > 0)
+			{
+				totItems = totSt.ItemLog;
+			}
 			if (sessionLogs.TryGetValue(row.Id, out List<(long, CombatantStats)>? bucket))
 			{
-				(List<TimelineRow> tl, bool tlTrunc) = MergeTimeline(bucket, sessionAxis);
+				(List<TimelineRow> tl, bool tlTrunc) = MergeTimeline(bucket, sessionAxis, totItems, totItemsBase);
 				row.Timeline = tl;
 				row.TimelineTruncated = tlTrunc;
 				(List<TimelineRow> ttl, bool ttlTrunc) = MergeTakenTimeline(bucket, sessionAxis);
@@ -7796,6 +8327,12 @@ public sealed class MeterEngine : IDisposable
 				(List<TimelineRow> cttl, bool cttlTrunc) = MergeCcTimeline(bucket, sessionAxis, taken: true);
 				row.CcTakenTimeline = cttl;
 				row.CcTakenTimelineTruncated = cttlTrunc;
+			}
+			else if (totItems != null)
+			{
+				(List<TimelineRow> tl, bool tlTrunc) = MergeTimeline(new List<(long, CombatantStats)>(), sessionAxis, totItems, totItemsBase);
+				row.Timeline = tl;
+				row.TimelineTruncated = tlTrunc;
 			}
 		}
 		uint mapId = (s.MapId != 0) ? s.MapId : _currentMap;
@@ -8025,6 +8562,11 @@ public sealed class MeterEngine : IDisposable
 			Deaths = s.Deaths,
 			FriendlyKills = fk,
 			EnemyKills = ek,
+			IsDuel = s.IsDuelSession,
+			DuelOpponent = s.DuelOpponentName,
+			DuelWins = s.DuelWins,
+			DuelLosses = s.DuelLosses,
+			DuelDraws = s.DuelDraws,
 			Outcome = (s.Outcome != SessionOutcome.Unknown) ? s.Outcome : PvpOutcomeDetector.Infer(mapId, s.ApGained, s.MaxSingleApGain, s.GpGained, _opt.ApMultiplier),
 			ApGained = s.ApGained,
 			GpGained = s.GpGained,

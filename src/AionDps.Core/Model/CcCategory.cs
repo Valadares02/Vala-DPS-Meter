@@ -161,7 +161,7 @@ public static class CcRules
 			CcCategory.Knockback => 1,
 			CcCategory.Spin => 1,
 			CcCategory.AetherHold => 1,
-			CcCategory.Fear => 2,
+			CcCategory.Fear => 0,
 			CcCategory.Sleep => 2,
 			CcCategory.Paralyze => 2,
 			CcCategory.Polymorph => 2,
@@ -170,13 +170,18 @@ public static class CcRules
 			CcCategory.Silence => 3,
 			CcCategory.Blind => 3,
 			CcCategory.Bind => 3,
-			_ => 0
+			_ => -1
 		};
 	}
 
 	public static bool IsRank1(CcCategory category)
 	{
 		return PriorityRank(category) == 1;
+	}
+
+	public static bool IsGenericStatusSkill(ushort skillId)
+	{
+		return skillId is 8217 or 8218 or 8219 or 8223 or 8224 or 8225 or 8383;
 	}
 
 	public static int DefaultDurationMs(CcCategory category)

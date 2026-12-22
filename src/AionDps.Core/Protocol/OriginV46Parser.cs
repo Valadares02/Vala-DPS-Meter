@@ -896,7 +896,19 @@ public sealed class OriginV46Parser
 		{
 			return true;
 		}
-		_out.Add((b[64] == 0) ? CombatEvent.MemberLeft(t, num, teamId, alliance) : CombatEvent.Member(t, num, teamId, alliance));
+		if (b[64] == 0)
+		{
+			_out.Add(CombatEvent.MemberLeft(t, num, teamId, alliance));
+			return true;
+		}
+		_out.Add(CombatEvent.Member(t, num, teamId, alliance));
+		int maxHp = I32(b, 13);
+		int curHp = I32(b, 17);
+		if (maxHp >= 500 && maxHp <= 2_000_000 && curHp >= 0 && curHp <= maxHp + 50_000)
+		{
+			byte hpPct = (curHp <= 0) ? (byte)0 : (byte)Math.Clamp((int)Math.Round(100.0 * curHp / maxHp), 1, 100);
+			_out.Add(CombatEvent.Hp(t, num, hpPct));
+		}
 		return true;
 	}
 
@@ -1284,6 +1296,11 @@ public sealed class OriginV46Parser
 		}
 		if (b[5] != 1)
 		{
+			if (b[5] == 0 && b.Length >= 10)
+			{
+				uint oppId = U32(b, 6);
+				_out.Add(CombatEvent.DuelStarted(t, oppId));
+			}
 			Br185Other++;
 			return true;
 		}

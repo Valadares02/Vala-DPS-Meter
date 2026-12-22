@@ -421,16 +421,16 @@ public sealed class OverlayViewModel : Notifier
 	{
 		get
 		{
-			string key;
 			if (Attached)
 			{
-				key = (InCombat ? "ConnectionLive" : "ConnectionReady");
+				string name = Last.SelfName;
+				if (!string.IsNullOrWhiteSpace(name) && !string.Equals(name, MeterMeasure.Text("You"), StringComparison.OrdinalIgnoreCase))
+				{
+					return $"Connected as {name}";
+				}
+				return UiMessages.Get("ConnectionReady");
 			}
-			else
-			{
-				key = "ConnectionWaiting";
-			}
-			return UiMessages.Get(key);
+			return UiMessages.Get("ConnectionWaiting");
 		}
 	}
 

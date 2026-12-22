@@ -49,7 +49,6 @@ public sealed class UiSettings
 
 	public bool LockPosition { get; set; } = MeterDefaults.Flag("ui.LockPosition");
 
-	[JsonIgnore]
 	public bool TransparentMode { get; set; }
 
 	public double TransparentWidth { get; set; } = 320.0;
@@ -102,6 +101,10 @@ public sealed class UiSettings
 	public bool ShowKillApPopups { get; set; } = true;
 
 	public bool ShowInstanceEnemiesPopup { get; set; } = true;
+
+#if !PUBLIC_RELEASE
+	public bool DebugPacketLog { get; set; }
+#endif
 
 	public int NotifyMaximumMessages { get; set; } = MeterDefaults.Int("ui.NotifyMaximumMessages");
 

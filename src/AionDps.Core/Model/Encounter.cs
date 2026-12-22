@@ -163,6 +163,10 @@ public sealed class Encounter
 			RearmStart = false;
 			StartMs = t;
 			Chart.Reset(t);
+			foreach (CombatantStats actorStats in Actors.Values)
+			{
+				actorStats.ItemLog?.Clear();
+			}
 		}
 		CombatantStats combatantStats = Actor(attacker);
 		combatantStats.AddHit(t, target, dmg, skill, st, viaSummon);
@@ -245,23 +249,29 @@ public sealed class Encounter
 
 	public void AddCc(long t, uint applier, uint target, long durationMs, ushort skillId, CcCategory category, bool isGodstone)
 	{
-		if (durationMs <= 0 || applier == 0)
+		if (durationMs < 0 || applier == 0)
 		{
 			return;
 		}
 		int ccOff = (int)Math.Max(0L, t - StartMs);
 		CombatantStats applierStats = Actor(applier);
-		applierStats.AddCc(t, target, durationMs, skillId, category, isGodstone);
 		applierStats.NoteCc(ccOff, skillId, durationMs, target, category, isGodstone);
-		Chart.AddCc(t, applier, durationMs);
 		if (target != 0 && target != applier)
 		{
 			CombatantStats targetStats = Actor(target);
-			targetStats.AddCcTaken(t, applier, durationMs, skillId, category, isGodstone);
 			targetStats.NoteCcTaken(ccOff, skillId, durationMs, applier, category, isGodstone);
-			Chart.AddCcTaken(t, target, durationMs);
+			if (durationMs > 0)
+			{
+				targetStats.AddCcTaken(t, applier, durationMs, skillId, category, isGodstone);
+				Chart.AddCcTaken(t, target, durationMs);
+			}
 		}
-		TotalCcMs += durationMs;
+		if (durationMs > 0)
+		{
+			applierStats.AddCc(t, target, durationMs, skillId, category, isGodstone);
+			Chart.AddCc(t, applier, durationMs);
+			TotalCcMs += durationMs;
+		}
 	}
 
 	public void AddCast(long t, uint caster, ushort skill, uint target)

@@ -194,12 +194,12 @@ public partial class SessionChartControl : UserControl
 			_showFriendlyTotal = isPvp || mode == MeterMode.Damage;
 			_showEnemyTotal = isPvp || mode == MeterMode.Damage;
 			_showBossHp = mode == MeterMode.Damage;
-			_showDeaths = true;
-			_showFriendlyDeaths = true;
-			_showEnemyDeaths = true;
-			_showResurrections = true;
-			_showFriendlyRes = true;
-			_showEnemyRes = true;
+			_showDeaths = !isPvp;
+			_showFriendlyDeaths = !isPvp;
+			_showEnemyDeaths = !isPvp;
+			_showResurrections = !isPvp;
+			_showFriendlyRes = !isPvp;
+			_showEnemyRes = !isPvp;
 		}
 
 		ChartTitleText.Text = mode switch

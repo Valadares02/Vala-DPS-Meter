@@ -86,7 +86,7 @@ public sealed class SavedChartData
 				int[] taken = Resample(raw.DamageTaken, stepMs, bucketCount);
 				int[] cc = Resample(raw.CcMs, stepMs, bucketCount);
 				int[] ccTaken = Resample(raw.CcTakenMs, stepMs, bucketCount);
-				List<ChartHpSample> hpSamples = ResampleHp(raw.HpSamples, baseMs, effectiveDur, Math.Max(400, stepMs / 2));
+				List<ChartHpSample> hpSamples = ResampleHp(raw.HpSamples, baseMs, effectiveDur);
 				if (dmg.Length == 0 && heal.Length == 0 && taken.Length == 0 && cc.Length == 0 && ccTaken.Length == 0 && hpSamples.Count == 0)
 				{
 					continue;
@@ -440,33 +440,32 @@ public sealed class SavedChartData
 		}
 	}
 
-	private static List<ChartHpSample> ResampleHp(List<(long TimeMs, byte HpPct)>? raw, long baseMs, long effectiveDur, int minSameMs)
+	private static List<ChartHpSample> ResampleHp(List<(long TimeMs, byte HpPct)>? raw, long baseMs, long effectiveDur)
 	{
 		if (raw == null || raw.Count == 0)
 		{
 			return new List<ChartHpSample>();
 		}
-		List<ChartHpSample> list = new List<ChartHpSample>(Math.Min(raw.Count, 400));
-		int lastOff = int.MinValue;
+		List<ChartHpSample> list = new List<ChartHpSample>(Math.Min(raw.Count, 12000));
 		byte lastHp = byte.MaxValue;
 		for (int i = 0; i < raw.Count; i++)
 		{
 			var (tMs, hp) = raw[i];
 			int off = (int)Math.Clamp(tMs - baseMs, 0L, effectiveDur);
-			if (hp == lastHp && off - lastOff < minSameMs && hp != 0 && hp != 100)
+			if (hp == lastHp)
 			{
 				continue;
 			}
 			if (list.Count > 0 && off == list[list.Count - 1].OffsetMs)
 			{
-				list[list.Count - 1].HpPct = hp;
+				list[list.Count - 1].HpPct = Math.Min(list[list.Count - 1].HpPct, hp);
+				lastHp = list[list.Count - 1].HpPct;
 			}
 			else
 			{
 				list.Add(new ChartHpSample { OffsetMs = off, HpPct = hp });
+				lastHp = hp;
 			}
-			lastOff = off;
-			lastHp = hp;
 		}
 		return CompactMergedHp(list);
 	}
@@ -478,7 +477,8 @@ public sealed class SavedChartData
 			return raw;
 		}
 		raw.Sort((ChartHpSample a, ChartHpSample b) => a.OffsetMs.CompareTo(b.OffsetMs));
-		List<ChartHpSample> clean = new List<ChartHpSample>(Math.Min(raw.Count, 480));
+		const int MaxHpSamples = 12000;
+		List<ChartHpSample> clean = new List<ChartHpSample>(Math.Min(raw.Count, MaxHpSamples));
 		for (int i = 0; i < raw.Count; i++)
 		{
 			ChartHpSample s = raw[i];
@@ -490,25 +490,69 @@ public sealed class SavedChartData
 					prev.HpPct = Math.Min(prev.HpPct, s.HpPct);
 					continue;
 				}
-				if (s.HpPct == prev.HpPct && s.OffsetMs - prev.OffsetMs < 500 && s.HpPct != 0 && s.HpPct != 100)
+				if (s.HpPct == prev.HpPct)
 				{
 					continue;
 				}
 			}
 			clean.Add(s);
 		}
-		if (clean.Count <= 480)
+		if (clean.Count <= MaxHpSamples)
 		{
 			return clean;
 		}
-		List<ChartHpSample> decimated = new List<ChartHpSample>(480);
-		double stride = (double)(clean.Count - 1) / 479.0;
-		for (int i = 0; i < 480; i++)
+		// Extrema-preserving bucketing: keep min and max HP per bucket in chronological order
+		// so sudden drops and spikes are never lost even on very long sessions.
+		const int BucketCount = MaxHpSamples / 2;
+		List<ChartHpSample> decimated = new List<ChartHpSample>(MaxHpSamples);
+		for (int b = 0; b < BucketCount; b++)
 		{
-			int idx = Math.Clamp((int)Math.Round(i * stride), 0, clean.Count - 1);
-			decimated.Add(clean[idx]);
+			int start = (int)((long)b * clean.Count / BucketCount);
+			int end = (int)((long)(b + 1) * clean.Count / BucketCount);
+			if (end <= start)
+			{
+				continue;
+			}
+			int minIdx = start;
+			int maxIdx = start;
+			for (int i = start + 1; i < end; i++)
+			{
+				if (clean[i].HpPct < clean[minIdx].HpPct)
+				{
+					minIdx = i;
+				}
+				if (clean[i].HpPct > clean[maxIdx].HpPct)
+				{
+					maxIdx = i;
+				}
+			}
+			int firstIdx = Math.Min(minIdx, maxIdx);
+			int secondIdx = Math.Max(minIdx, maxIdx);
+			AppendHpDedup(decimated, clean[firstIdx]);
+			if (secondIdx != firstIdx)
+			{
+				AppendHpDedup(decimated, clean[secondIdx]);
+			}
 		}
 		return decimated;
+	}
+
+	private static void AppendHpDedup(List<ChartHpSample> target, ChartHpSample s)
+	{
+		if (target.Count > 0)
+		{
+			ChartHpSample prev = target[target.Count - 1];
+			if (s.OffsetMs == prev.OffsetMs)
+			{
+				prev.HpPct = Math.Min(prev.HpPct, s.HpPct);
+				return;
+			}
+			if (s.HpPct == prev.HpPct)
+			{
+				return;
+			}
+		}
+		target.Add(s);
 	}
 
 	private static int[] TrimTrailingZeros(int[] arr)
@@ -1019,21 +1063,16 @@ public sealed class EncounterChartTracker
 		if (list.Count > 0)
 		{
 			var last = list[list.Count - 1];
-			long dt = t - last.TimeMs;
-			if (dt < 0L)
+			if (t < last.TimeMs)
 			{
 				return;
 			}
-			if (last.HpPct == hpPct && dt < 2000L)
-			{
-				return;
-			}
-			if (hpPct != 0 && hpPct != 100 && Math.Abs(hpPct - last.HpPct) < 2 && dt < 450L)
+			if (last.HpPct == hpPct)
 			{
 				return;
 			}
 		}
-		if (list.Count >= 600)
+		if (list.Count >= 12000)
 		{
 			return;
 		}

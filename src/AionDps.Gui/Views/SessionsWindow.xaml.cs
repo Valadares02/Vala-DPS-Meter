@@ -69,7 +69,12 @@ public partial class SessionsWindow : Window
 			{
 				string who = string.IsNullOrWhiteSpace(Summary.SelfName) ? "" : (Summary.SelfName + " · ");
 				string fightsTag;
-				if (Summary.PvpFightCount > 0 && Summary.PveFightCount > 0)
+				if (Summary.IsDuel)
+				{
+					string score = $"{Summary.DuelWins}-{Summary.DuelLosses}" + (Summary.DuelDraws > 0 ? $"-{Summary.DuelDraws}" : "");
+					fightsTag = $"{Summary.FightCount}f · Duel ({score})";
+				}
+				else if (Summary.PvpFightCount > 0 && Summary.PveFightCount > 0)
 				{
 					fightsTag = $"{Summary.FightCount}f ({Summary.PvpFightCount} PvP / {Summary.PveFightCount} PvE)";
 				}
@@ -429,6 +434,11 @@ public partial class SessionsWindow : Window
 		SetContentFilter(SessionContentFilter.Pve, refresh: true);
 	}
 
+	private void ContentDuel_Click(object sender, RoutedEventArgs e)
+	{
+		SetContentFilter(SessionContentFilter.Duel, refresh: true);
+	}
+
 	private void SetContentFilter(SessionContentFilter filter, bool refresh)
 	{
 		_contentFilter = filter;
@@ -438,6 +448,7 @@ public partial class SessionsWindow : Window
 		ContentAll.IsChecked = filter == SessionContentFilter.All;
 		ContentPvp.IsChecked = filter == SessionContentFilter.Pvp;
 		ContentPve.IsChecked = filter == SessionContentFilter.Pve;
+		ContentDuel.IsChecked = filter == SessionContentFilter.Duel;
 		if (refresh)
 		{
 			RefreshList(_selectedRecord?.Id);
@@ -1053,6 +1064,11 @@ public partial class SessionsWindow : Window
 		else if (effective == SessionContentFilter.Pve)
 		{
 			DetailTitle.Text = $"{mapTitle} — PvE";
+		}
+		else if (effective == SessionContentFilter.Duel || _selectedRecord.IsDuel)
+		{
+			string score = $"{_selectedRecord.DuelWins}-{_selectedRecord.DuelLosses}" + (_selectedRecord.DuelDraws > 0 ? $"-{_selectedRecord.DuelDraws}" : "");
+			DetailTitle.Text = $"{mapTitle} ({score})";
 		}
 		else
 		{

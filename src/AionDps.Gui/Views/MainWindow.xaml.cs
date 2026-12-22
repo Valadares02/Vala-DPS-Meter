@@ -98,6 +98,10 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 
 	private readonly SessionArchive _archive;
 
+#if !PUBLIC_RELEASE
+	private readonly AionDps.Core.Transport.SessionPacketRecorder _packetRecorder;
+#endif
+
 	private Window? _about;
 
 	private UpdateController? _updates;
@@ -133,6 +137,13 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 		_engine = engine;
 		_s = settings;
 		_archive = archive ?? new SessionArchive(System.IO.Path.Combine(MeterDataDirectory.Resolve(), "sessions"));
+#if !PUBLIC_RELEASE
+		_packetRecorder = new AionDps.Core.Transport.SessionPacketRecorder(System.IO.Path.Combine(_archive.DirectoryPath, "packets"))
+		{
+			Enabled = _s.DebugPacketLog
+		};
+		_engine.AttachPacketRecorder(_packetRecorder);
+#endif
 		Skins.Apply(_s.Skin, _vm);
 		InitializeComponent();
 		DataContext = _vm;
@@ -720,7 +731,8 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 
 	private void FollowFight_Click(object sender, RoutedEventArgs e)
 	{
-		if (FollowFightButton.IsChecked == true)
+		bool follow = (sender is ToggleButton tb) ? (tb.IsChecked == true) : (FollowFightButton.IsChecked == true);
+		if (follow)
 		{
 			_engine.SelectSession(0);
 			PickFight(0L);
@@ -1018,6 +1030,11 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 	private void ClientButton_Click(object sender, RoutedEventArgs e)
 	{
 		ContextMenu contextMenu = new ContextMenu();
+		if (sender == HudClientBtn)
+		{
+			contextMenu.Style = (Style)FindResource("HudContextMenu");
+			contextMenu.VerticalOffset = 3.0;
+		}
 		foreach (GameClient client2 in _clients)
 		{
 			GameClient client = client2;
@@ -1432,7 +1449,16 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 			_s.EnemyColor = TeamColors.Normalize(hex, TeamColors.DefaultEnemy);
 			TeamColors.Apply(_s.FriendlyColor, _s.EnemyColor);
 			_s.Save();
-		}))
+		})
+#if !PUBLIC_RELEASE
+		, (bool on) =>
+		{
+			_s.DebugPacketLog = on;
+			_packetRecorder.Enabled = on;
+			_s.Save();
+		}
+#endif
+		)
 		{
 			Owner = this
 		};
@@ -1498,13 +1524,19 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 
 	private void TrainingDummy_Click(object sender, RoutedEventArgs e)
 	{
+		ToggleButton anchor = (sender as ToggleButton) ?? TrainingDummyBtn;
 		// Keep toggle state synced to actual engine state while opening the duration menu
-		((DependencyObject)TrainingDummyBtn).SetCurrentValue(ToggleButton.IsCheckedProperty, (object)_vm.IsDummyMode);
+		((DependencyObject)anchor).SetCurrentValue(ToggleButton.IsCheckedProperty, (object)_vm.IsDummyMode);
 		ContextMenu cm = new ContextMenu
 		{
-			PlacementTarget = TrainingDummyBtn,
-			Placement = PlacementMode.Top
+			PlacementTarget = anchor,
+			Placement = (anchor == HudTrainingDummyBtn) ? PlacementMode.Bottom : PlacementMode.Top
 		};
+		if (anchor == HudTrainingDummyBtn)
+		{
+			cm.Style = (Style)FindResource("HudContextMenu");
+			cm.VerticalOffset = 3.0;
+		}
 		AddDuration("Training Dummy — 1 min", 60);
 		AddDuration("Training Dummy — 3 min", 180);
 		AddDuration("Training Dummy — 5 min", 300);

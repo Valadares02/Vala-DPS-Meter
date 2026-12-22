@@ -195,4 +195,9 @@ public readonly struct CombatEvent
 	{
 		return new CombatEvent(EventKind.DuelResult, t, 0u, 0u, result, 0, AttackStatus.None, 0, 0u, opponent, 0f, 0f, 0f, replay: false, 0, null, 0L);
 	}
+
+	public static CombatEvent DuelStarted(long t, uint opponentId)
+	{
+		return new CombatEvent(EventKind.DuelStart, t, opponentId, 0u, 0, 0, AttackStatus.None, 0, 0u, null, 0f, 0f, 0f, replay: false, 0, null, 0L);
+	}
 }

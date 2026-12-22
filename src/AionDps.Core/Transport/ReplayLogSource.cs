@@ -9,7 +9,19 @@ namespace AionDps.Core.Transport;
 
 public sealed class ReplayLogSource : IPacketSource, IDisposable
 {
-	private readonly IEnumerator<string> _lines;
+	public const uint BinaryMagic = 0x544B5056u; // "VPKT" LE
+
+	public const uint BinaryVersion = 1u;
+
+	public const int BinaryRecordHeaderSize = 24;
+
+	private readonly IEnumerator<string>? _lines;
+
+	private readonly FileStream? _binStream;
+
+	private readonly BinaryReader? _binReader;
+
+	private readonly bool _isBinary;
 
 	private readonly int _speed;
 
@@ -49,28 +61,108 @@ public sealed class ReplayLogSource : IPacketSource, IDisposable
 		Name = "replay:" + Path.GetFileName(path);
 		_speed = speed;
 		_paceByTick = speed > 0;
-		_lines = File.ReadLines(path).GetEnumerator();
+		bool isBin = false;
+		try
+		{
+			using FileStream probe = File.OpenRead(path);
+			if (probe.Length >= 8)
+			{
+				Span<byte> hdr = stackalloc byte[8];
+				if (probe.Read(hdr) == 8 &&
+					System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(hdr.Slice(0, 4)) == BinaryMagic &&
+					System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(hdr.Slice(4, 4)) == BinaryVersion)
+				{
+					isBin = true;
+				}
+			}
+		}
+		catch
+		{
+		}
+		_isBinary = isBin;
+		if (_isBinary)
+		{
+			_binStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 65536);
+			_binReader = new BinaryReader(_binStream);
+			_binStream.Seek(8L, SeekOrigin.Begin);
+		}
+		else
+		{
+			_lines = File.ReadLines(path).GetEnumerator();
+		}
 	}
 
 	public bool TryNext(Span<byte> dest, out PacketMeta meta, out int copied)
 	{
 		meta = default;
 		copied = 0;
-		string current;
-		do
+		if (_isBinary)
 		{
-			if (_done)
+			if (_done || _binReader == null || _binStream == null)
 			{
 				return false;
 			}
-			if (!_lines.MoveNext())
+			if (_binStream.Length - _binStream.Position < BinaryRecordHeaderSize)
 			{
 				_done = true;
 				return false;
 			}
-			current = _lines.Current;
+			try
+			{
+				long seq = _binReader.ReadInt64();
+				uint tickMs = _binReader.ReadUInt32();
+				int bodyLen = _binReader.ReadInt32();
+				ushort opcode = _binReader.ReadUInt16();
+				ushort encOpcode = _binReader.ReadUInt16();
+				byte linkType = _binReader.ReadByte();
+				byte flags = _binReader.ReadByte();
+				ushort payloadLen = _binReader.ReadUInt16();
+				if (_binStream.Length - _binStream.Position < payloadLen)
+				{
+					_done = true;
+					return false;
+				}
+				int toCopy = Math.Min(payloadLen, dest.Length);
+				if (toCopy > 0)
+				{
+					int read = _binStream.Read(dest.Slice(0, toCopy));
+					if (read < toCopy)
+					{
+						_done = true;
+						return false;
+					}
+				}
+				if (payloadLen > toCopy)
+				{
+					_binStream.Seek(payloadLen - toCopy, SeekOrigin.Current);
+				}
+				meta = new PacketMeta(seq, (long)tickMs * 10000L, tickMs, bodyLen, opcode, encOpcode, linkType, flags);
+				copied = toCopy;
+			}
+			catch
+			{
+				_done = true;
+				return false;
+			}
 		}
-		while (!current.StartsWith("[PKT]", StringComparison.Ordinal) || !TryParse(current, dest, out meta, out copied));
+		else
+		{
+			string current;
+			do
+			{
+				if (_done || _lines == null)
+				{
+					return false;
+				}
+				if (!_lines.MoveNext())
+				{
+					_done = true;
+					return false;
+				}
+				current = _lines.Current;
+			}
+			while (!current.StartsWith("[PKT]", StringComparison.Ordinal) || !TryParse(current, dest, out meta, out copied));
+		}
 		if (_paceByTick)
 		{
 			if (_firstTick == 0)
@@ -199,7 +291,9 @@ public sealed class ReplayLogSource : IPacketSource, IDisposable
 
 	public void Dispose()
 	{
-		_lines.Dispose();
+		_lines?.Dispose();
+		_binReader?.Dispose();
+		_binStream?.Dispose();
 	}
 
 	long IPacketSource.ToMillis(in PacketMeta meta)

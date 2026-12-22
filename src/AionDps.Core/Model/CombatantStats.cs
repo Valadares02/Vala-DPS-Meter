@@ -169,6 +169,8 @@ public sealed class CombatantStats
 
 	public bool CcTakenLogTruncated;
 
+	public List<ItemUseRecord>? ItemLog;
+
 	public double CritPct
 	{
 		get
@@ -272,6 +274,35 @@ public sealed class CombatantStats
 		int dur = (int)System.Math.Clamp(durationMs, 0L, int.MaxValue);
 		AttackStatus st = AttackStatus.Debuff | (isGodstone ? AttackStatus.Critical : AttackStatus.None);
 		CcTakenLog.Add(new HitRecord(offsetMs, skill, dur, applier, (uint)category, st));
+	}
+
+	public void RecordItemUse(int offsetMs, uint templateId, string name, string iconName)
+	{
+		if (string.IsNullOrWhiteSpace(name))
+		{
+			return;
+		}
+		if (ItemLog == null)
+		{
+			ItemLog = new List<ItemUseRecord>(8);
+		}
+		for (int i = ItemLog.Count - 1; i >= 0; i--)
+		{
+			ItemUseRecord prev = ItemLog[i];
+			if (offsetMs - prev.OffsetMs > 1500)
+			{
+				break;
+			}
+			if (System.Math.Abs(offsetMs - prev.OffsetMs) <= 1500 && string.Equals(prev.Name, name, System.StringComparison.OrdinalIgnoreCase))
+			{
+				return;
+			}
+		}
+		if (ItemLog.Count >= 1000)
+		{
+			return;
+		}
+		ItemLog.Add(new ItemUseRecord(offsetMs, templateId, name, iconName ?? ""));
 	}
 
 	private SkillStats Skill(ushort id, uint viaSummon = 0u)

@@ -281,6 +281,10 @@ public sealed class SkillRowVm : Notifier
 			catch
 			{
 			}
+			if (imageSource == null)
+			{
+				imageSource = ItemIcons.Get(resolved);
+			}
 			IconCache[key] = imageSource;
 			return imageSource;
 		}

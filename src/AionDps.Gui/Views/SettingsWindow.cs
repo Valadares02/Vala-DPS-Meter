@@ -20,7 +20,11 @@ internal sealed class SettingsWindow : Window
 {
 	private readonly List<Action> _refreshValues = new List<Action>();
 
-	public SettingsWindow(UiSettings settings, OverlayViewModel overlay, double scale, SettingsActions actions)
+	public SettingsWindow(UiSettings settings, OverlayViewModel overlay, double scale, SettingsActions actions
+#if !PUBLIC_RELEASE
+		, Action<bool>? onDebugPacketLog = null
+#endif
+	)
 	{
 		SettingsWindow settingsWindow = this;
 		Brush panel = overlay.PanelBrush;
@@ -251,6 +255,12 @@ internal sealed class SettingsWindow : Window
 			stackPanel.Children.Add(Button("GameFolderPatch", setup));
 		}
 		stackPanel.Children.Add(Button("About", actions.About));
+#if !PUBLIC_RELEASE
+		if (onDebugPacketLog != null)
+		{
+			ToggleLiteral(stackPanel, "Debug packet log (.vpkt)", () => settings.DebugPacketLog, onDebugPacketLog);
+		}
+#endif
 		Activated += (object? _, EventArgs _) =>
 		{
 			settingsWindow.RefreshValues();
@@ -560,6 +570,45 @@ internal sealed class SettingsWindow : Window
 			RefreshValues();
 		};
 	}
+
+#if !PUBLIC_RELEASE
+	private void ToggleLiteral(Panel parent, string label, Func<bool> value, Action<bool> change)
+	{
+		ToggleButton toggle = new ToggleButton
+		{
+			Style = (Style)FindResource("FollowFightChip"),
+			MinWidth = 72.0,
+			Height = 26.0,
+			VerticalAlignment = VerticalAlignment.Center
+		};
+		_refreshValues.Add(() =>
+		{
+			toggle.IsChecked = value();
+			toggle.Content = UiMessages.Get(value() ? "SettingOn" : "SettingOff");
+		});
+		Grid grid = new Grid { MinHeight = 34.0 };
+		grid.ColumnDefinitions.Add(new ColumnDefinition());
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+		TextBlock textBlock = new TextBlock
+		{
+			Text = label,
+			FontSize = 11.0,
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(0.0, 4.0, 8.0, 4.0),
+			TextWrapping = TextWrapping.Wrap
+		};
+		textBlock.SetResourceReference(TextBlock.ForegroundProperty, "FgSoft");
+		grid.Children.Add(textBlock);
+		Grid.SetColumn(toggle, 1);
+		grid.Children.Add(toggle);
+		parent.Children.Add(grid);
+		toggle.Click += (object _, RoutedEventArgs _) =>
+		{
+			change(toggle.IsChecked == true);
+			RefreshValues();
+		};
+	}
+#endif
 
 	private void ColorChoice(Panel parent, string key, Func<string> value, string fallback, Action<string> change)
 	{

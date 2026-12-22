@@ -57,6 +57,18 @@ public sealed class Session
 
 	public int Deaths;
 
+	public bool IsDuelSession;
+
+	public uint DuelOpponentId;
+
+	public string DuelOpponentName = "";
+
+	public int DuelWins;
+
+	public int DuelLosses;
+
+	public int DuelDraws;
+
 	public long ApGained;
 
 	public long MaxSingleApGain;

@@ -16,3 +16,5 @@ public readonly struct HitRecord(int offsetMs, ushort skill, int dmg, uint targe
 
 	public readonly AttackStatus Status = st;
 }
+
+public readonly record struct ItemUseRecord(int OffsetMs, uint TemplateId, string Name, string IconName);
