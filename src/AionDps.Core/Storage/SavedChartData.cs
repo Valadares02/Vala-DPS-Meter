@@ -63,6 +63,22 @@ public sealed class SavedChartData
 		{
 			effectiveDur = tracker.MaxOffsetMs;
 		}
+		long bossDeathOff = -1L;
+		if (!string.IsNullOrEmpty(bossName) && tracker != null && tracker.HpSamples.Count > 0)
+		{
+			for (int i = 0; i < tracker.HpSamples.Count; i++)
+			{
+				if (tracker.HpSamples[i].HpPct == 0)
+				{
+					bossDeathOff = Math.Max(1000L, tracker.HpSamples[i].TimeMs - baseMs);
+					break;
+				}
+			}
+		}
+		if (bossDeathOff > 0L)
+		{
+			effectiveDur = bossDeathOff;
+		}
 		int stepMs = ChooseStepMs(effectiveDur);
 		int bucketCount = Math.Clamp((int)(effectiveDur / stepMs) + 1, 1, 720);
 
@@ -75,18 +91,19 @@ public sealed class SavedChartData
 
 		if (tracker != null)
 		{
+			long maxBucketSec = (bossDeathOff > 0L) ? (effectiveDur / 1000L) : long.MaxValue;
 			foreach (var (actorId, raw) in tracker.Actors)
 			{
 				if (allowedActors != null && !allowedActors.Contains(actorId))
 				{
 					continue;
 				}
-				int[] dmg = Resample(raw.Damage, stepMs, bucketCount);
-				int[] heal = Resample(raw.Healing, stepMs, bucketCount);
-				int[] taken = Resample(raw.DamageTaken, stepMs, bucketCount);
-				int[] cc = Resample(raw.CcMs, stepMs, bucketCount);
-				int[] ccTaken = Resample(raw.CcTakenMs, stepMs, bucketCount);
-				List<ChartHpSample> hpSamples = ResampleHp(raw.HpSamples, baseMs, effectiveDur);
+				int[] dmg = Resample(raw.Damage, stepMs, bucketCount, maxBucketSec);
+				int[] heal = Resample(raw.Healing, stepMs, bucketCount, maxBucketSec);
+				int[] taken = Resample(raw.DamageTaken, stepMs, bucketCount, maxBucketSec);
+				int[] cc = Resample(raw.CcMs, stepMs, bucketCount, maxBucketSec);
+				int[] ccTaken = Resample(raw.CcTakenMs, stepMs, bucketCount, maxBucketSec);
+				List<ChartHpSample> hpSamples = ResampleHp(raw.HpSamples, baseMs, effectiveDur, dropAfterDur: bossDeathOff > 0L);
 				if (dmg.Length == 0 && heal.Length == 0 && taken.Length == 0 && cc.Length == 0 && ccTaken.Length == 0 && hpSamples.Count == 0)
 				{
 					continue;
@@ -114,20 +131,29 @@ public sealed class SavedChartData
 				byte lastHp = byte.MaxValue;
 				foreach (var (tMs, hp) in tracker.HpSamples)
 				{
+					if (bossDeathOff > 0L && tMs - baseMs > bossDeathOff)
+					{
+						break;
+					}
 					int off = (int)Math.Clamp(tMs - baseMs, 0L, effectiveDur);
-					if (hp == lastHp && off - lastOff < stepMs)
+					if (hp != 0 && hp == lastHp && off - lastOff < stepMs)
 					{
 						continue;
 					}
 					chart.BossHp.Add(new ChartHpSample { OffsetMs = off, HpPct = hp });
 					lastOff = off;
 					lastHp = hp;
+					if (bossDeathOff > 0L && hp == 0)
+					{
+						break;
+					}
 				}
 			}
 
+			long deathMaxOff = (bossDeathOff > 0L) ? (effectiveDur + 1000L) : (durationMs + 2000L);
 			foreach (ChartDeathEvent d in tracker.Deaths)
 			{
-				if (d.OffsetMs < -500 || d.OffsetMs > durationMs + 2000L)
+				if (d.OffsetMs < -500 || d.OffsetMs > deathMaxOff)
 				{
 					continue;
 				}
@@ -142,9 +168,10 @@ public sealed class SavedChartData
 				});
 			}
 
+			long resMaxOff = (bossDeathOff > 0L) ? (effectiveDur + 1000L) : (durationMs + 20000L);
 			foreach (ChartResEvent r in tracker.Resurrections)
 			{
-				if (r.OffsetMs < -500 || r.OffsetMs > durationMs + 20000L)
+				if (r.OffsetMs < -500 || r.OffsetMs > resMaxOff)
 				{
 					continue;
 				}
@@ -190,7 +217,7 @@ public sealed class SavedChartData
 		return chart.HasAnySeries ? chart : null;
 	}
 
-	private static int[] Resample(List<int>? oneSecBuckets, int stepMs, int targetCount)
+	private static int[] Resample(List<int>? oneSecBuckets, int stepMs, int targetCount, long maxSec = long.MaxValue)
 	{
 		if (oneSecBuckets == null || oneSecBuckets.Count == 0)
 		{
@@ -201,6 +228,10 @@ public sealed class SavedChartData
 		int lastNonZero = -1;
 		for (int s = 0; s < oneSecBuckets.Count; s++)
 		{
+			if (s > maxSec)
+			{
+				break;
+			}
 			int val = oneSecBuckets[s];
 			if (val <= 0)
 			{
@@ -265,6 +296,31 @@ public sealed class SavedChartData
 		}
 
 		totalDur = Math.Max(1000L, totalDur);
+		List<SavedFight> bossCharts = withCharts.Where((SavedFight f) => f.IsBoss && f.Chart!.BossHp.Count > 1).ToList();
+		SavedFight? mainBoss = (bossCharts.Count > 0) ? bossCharts.OrderByDescending((SavedFight f) => f.TotalDamage).First() : null;
+		int mainBossIdx = (mainBoss != null) ? withCharts.IndexOf(mainBoss) : -1;
+		if (mainBoss != null && mainBossIdx >= 0)
+		{
+			long mainBossBase = fightOffsets[mainBossIdx];
+			ChartHpSample? zeroPt = mainBoss.Chart!.BossHp.FirstOrDefault((ChartHpSample p) => p.HpPct == 0);
+			if (zeroPt != null)
+			{
+				long mainBossEnd = Math.Max(1000L, mainBossBase + zeroPt.OffsetMs);
+				bool hasLaterFight = false;
+				for (int i = 0; i < withCharts.Count; i++)
+				{
+					if (i != mainBossIdx && withCharts[i].TotalDamage > 0L && fightOffsets[i] > mainBossEnd + 2000L)
+					{
+						hasLaterFight = true;
+						break;
+					}
+				}
+				if (!hasLaterFight)
+				{
+					totalDur = Math.Min(totalDur, mainBossEnd);
+				}
+			}
+		}
 		int stepMs = ChooseStepMs(totalDur);
 		int bucketCount = Math.Clamp((int)(totalDur / stepMs) + 1, 1, 720);
 
@@ -289,11 +345,11 @@ public sealed class SavedChartData
 					arrays = (new int[bucketCount], new int[bucketCount], new int[bucketCount], new int[bucketCount], new int[bucketCount]);
 					acc[s.ActorId] = arrays;
 				}
-				Accumulate(s.Damage, arrays.Dmg, baseOff, fStep, stepMs);
-				Accumulate(s.Healing, arrays.Heal, baseOff, fStep, stepMs);
-				Accumulate(s.DamageTaken, arrays.Taken, baseOff, fStep, stepMs);
-				Accumulate(s.CcMs, arrays.Cc, baseOff, fStep, stepMs);
-				Accumulate(s.CcTakenMs, arrays.CcTaken, baseOff, fStep, stepMs);
+				Accumulate(s.Damage, arrays.Dmg, baseOff, fStep, stepMs, totalDur);
+				Accumulate(s.Healing, arrays.Heal, baseOff, fStep, stepMs, totalDur);
+				Accumulate(s.DamageTaken, arrays.Taken, baseOff, fStep, stepMs, totalDur);
+				Accumulate(s.CcMs, arrays.Cc, baseOff, fStep, stepMs, totalDur);
+				Accumulate(s.CcTakenMs, arrays.CcTaken, baseOff, fStep, stepMs, totalDur);
 				if (s.Hp != null && s.Hp.Count > 0)
 				{
 					if (!hpAcc.TryGetValue(s.ActorId, out List<ChartHpSample>? hpList))
@@ -304,6 +360,10 @@ public sealed class SavedChartData
 					for (int h = 0; h < s.Hp.Count; h++)
 					{
 						ChartHpSample sample = s.Hp[h];
+						if (baseOff + sample.OffsetMs > totalDur)
+						{
+							continue;
+						}
 						hpList.Add(new ChartHpSample
 						{
 							OffsetMs = (int)Math.Clamp(baseOff + sample.OffsetMs, 0L, totalDur),
@@ -315,6 +375,10 @@ public sealed class SavedChartData
 
 			foreach (ChartDeathEvent d in fc.Deaths)
 			{
+				if (baseOff + d.OffsetMs > totalDur + 1000L)
+				{
+					continue;
+				}
 				int off = (int)Math.Clamp(baseOff + d.OffsetMs, 0L, totalDur);
 				bool dup = false;
 				for (int j = 0; j < merged.Deaths.Count; j++)
@@ -345,6 +409,10 @@ public sealed class SavedChartData
 
 			foreach (ChartResEvent r in fc.Resurrections)
 			{
+				if (baseOff + r.OffsetMs > totalDur + 1000L)
+				{
+					continue;
+				}
 				int off = (int)Math.Clamp(baseOff + r.OffsetMs, 0L, totalDur);
 				bool dup = false;
 				for (int j = 0; j < merged.Resurrections.Count; j++)
@@ -374,15 +442,17 @@ public sealed class SavedChartData
 			}
 		}
 
-		// Only carry BossHp when a single boss fight exists in the selection
-		List<SavedFight> bossCharts = withCharts.Where((SavedFight f) => f.IsBoss && f.Chart!.BossHp.Count > 1).ToList();
-		if (bossCharts.Count == 1)
+		// Carry the main boss HP curve (highest damage boss fight) onto the merged session chart
+		if (mainBoss != null && mainBossIdx >= 0)
 		{
-			int idx = withCharts.IndexOf(bossCharts[0]);
-			long baseOff = fightOffsets[idx];
-			merged.BossName = bossCharts[0].Chart!.BossName;
-			foreach (ChartHpSample hp in bossCharts[0].Chart!.BossHp)
+			long baseOff = fightOffsets[mainBossIdx];
+			merged.BossName = mainBoss.Chart!.BossName;
+			foreach (ChartHpSample hp in mainBoss.Chart!.BossHp)
 			{
+				if (baseOff + hp.OffsetMs > totalDur)
+				{
+					continue;
+				}
 				merged.BossHp.Add(new ChartHpSample
 				{
 					OffsetMs = (int)Math.Clamp(baseOff + hp.OffsetMs, 0L, totalDur),
@@ -420,7 +490,7 @@ public sealed class SavedChartData
 		return merged.HasAnySeries ? merged : null;
 	}
 
-	private static void Accumulate(int[]? src, int[] dst, long baseOffMs, int srcStepMs, int dstStepMs)
+	private static void Accumulate(int[]? src, int[] dst, long baseOffMs, int srcStepMs, int dstStepMs, long maxDurMs = long.MaxValue)
 	{
 		if (src == null || src.Length == 0)
 		{
@@ -434,13 +504,17 @@ public sealed class SavedChartData
 				continue;
 			}
 			long tMs = baseOffMs + (long)i * srcStepMs;
+			if (tMs > maxDurMs)
+			{
+				break;
+			}
 			int b = Math.Clamp((int)(tMs / dstStepMs), 0, dst.Length - 1);
 			long sum = (long)dst[b] + val;
 			dst[b] = (sum > int.MaxValue) ? int.MaxValue : (int)sum;
 		}
 	}
 
-	private static List<ChartHpSample> ResampleHp(List<(long TimeMs, byte HpPct)>? raw, long baseMs, long effectiveDur)
+	private static List<ChartHpSample> ResampleHp(List<(long TimeMs, byte HpPct)>? raw, long baseMs, long effectiveDur, bool dropAfterDur = false)
 	{
 		if (raw == null || raw.Count == 0)
 		{
@@ -451,6 +525,10 @@ public sealed class SavedChartData
 		for (int i = 0; i < raw.Count; i++)
 		{
 			var (tMs, hp) = raw[i];
+			if (dropAfterDur && tMs - baseMs > effectiveDur)
+			{
+				continue;
+			}
 			int off = (int)Math.Clamp(tMs - baseMs, 0L, effectiveDur);
 			if (hp == lastHp)
 			{
@@ -1053,11 +1131,6 @@ public sealed class EncounterChartTracker
 		{
 			BaseMs = t;
 		}
-		long off = t - BaseMs;
-		if (off > MaxOffsetMs)
-		{
-			MaxOffsetMs = off;
-		}
 		ActorBuckets bucket = GetOrAdd(actorId);
 		List<(long TimeMs, byte HpPct)> list = bucket.HpSamples ?? (bucket.HpSamples = new List<(long, byte)>(32));
 		if (list.Count > 0)
@@ -1092,13 +1165,20 @@ public sealed class EncounterChartTracker
 		if (HpSamples.Count > 0)
 		{
 			var last = HpSamples[HpSamples.Count - 1];
-			if (last.HpPct == hpPct && t - last.TimeMs < 2000L)
+			if (hpPct != 0 || last.HpPct == 0)
 			{
-				return;
+				if (last.HpPct == hpPct && t - last.TimeMs < 2000L)
+				{
+					return;
+				}
 			}
 		}
-		if (HpSamples.Count >= 400)
+		if (HpSamples.Count >= 4000)
 		{
+			if (hpPct == 0)
+			{
+				HpSamples[HpSamples.Count - 1] = (t, hpPct);
+			}
 			return;
 		}
 		HpSamples.Add((t, hpPct));

@@ -1527,14 +1527,15 @@ public sealed class OverlayViewModel : Notifier
 		HasStatus = text.Length > 0;
 	}
 
-	public ExportFight BuildExportFight(ExportOptions opt)
+	public ExportFight BuildExportFight(ExportOptions opt, MeterSnapshot? snapshot = null)
 	{
-		return ChatExporter.FromLive(Last, new ExportOptions
+		MeterSnapshot snap = snapshot ?? Last;
+		return ChatExporter.FromLive(snap, new ExportOptions
 		{
 			Mode = _mode,
 			PlayersOnly = opt.PlayersOnly,
 			MaxActors = opt.MaxActors,
-			ClassFilter = (opt.ClassFilter ?? Last.ClassFilter),
+			ClassFilter = (opt.ClassFilter ?? snap.ClassFilter),
 			Race = opt.Race
 		});
 	}

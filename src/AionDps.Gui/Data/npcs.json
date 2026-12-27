@@ -348438,5 +348438,61 @@
   "grade": "Common",
   "iconId": 0,
   "aggressive": false
+ },
+ "201968": {
+  "name": "Magma Spirit Mini",
+  "gradeId": 1,
+  "grade": "Common",
+  "iconId": 0,
+  "aggressive": false
+ },
+ "201969": {
+  "name": "Magma Spirit Mini",
+  "gradeId": 1,
+  "grade": "Common",
+  "iconId": 0,
+  "aggressive": false
+ },
+ "201970": {
+  "name": "Tempest Spirit Mini",
+  "gradeId": 1,
+  "grade": "Common",
+  "iconId": 0,
+  "aggressive": false
+ },
+ "201971": {
+  "name": "Tempest Spirit Mini",
+  "gradeId": 1,
+  "grade": "Common",
+  "iconId": 0,
+  "aggressive": false
+ },
+ "749306": {
+  "name": "Divine Mirror",
+  "gradeId": 1,
+  "grade": "Common",
+  "iconId": 0,
+  "aggressive": false
+ },
+ "749307": {
+  "name": "Divine Mirror",
+  "gradeId": 1,
+  "grade": "Common",
+  "iconId": 0,
+  "aggressive": false
+ },
+ "749308": {
+  "name": "Divine Crystal",
+  "gradeId": 1,
+  "grade": "Common",
+  "iconId": 0,
+  "aggressive": false
+ },
+ "749309": {
+  "name": "Divine Crystal",
+  "gradeId": 1,
+  "grade": "Common",
+  "iconId": 0,
+  "aggressive": false
  }
 }

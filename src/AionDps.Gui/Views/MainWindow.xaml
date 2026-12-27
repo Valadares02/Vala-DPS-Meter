@@ -98,6 +98,9 @@
                 <ToggleButton Name="HudClickThroughBtn" Style="{StaticResource IconToggle}" Width="18" Height="18" ToolTip="{res:Text ClickThroughToggleTip}" Click="HudClickThrough_Click">
                   <Path Data="M4,2 L4,13 L7,10 L10,15 L12,14 L9,9 L13,9 Z" Width="9" Height="10" Stretch="Uniform" StrokeThickness="1.3" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                 </ToggleButton>
+                <Button Name="HudExitBtn" Style="{StaticResource Chrome}" Width="18" Height="18" Padding="0" ToolTip="{res:Text Exit}" AutomationProperties.Name="{res:Text Exit}" Click="Exit_Click">
+                  <Path Data="M3,3 L13,13 M13,3 L3,13" Width="9" Height="9" Stretch="Uniform" Stroke="{DynamicResource FgDim}" StrokeThickness="1.4" />
+                </Button>
               </StackPanel>
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock FontSize="10" FontWeight="SemiBold" Foreground="#FFE2E8F0" Text="Combat ">

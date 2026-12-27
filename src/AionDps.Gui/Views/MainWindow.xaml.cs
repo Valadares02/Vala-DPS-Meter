@@ -657,6 +657,11 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 
 	private void Open(ContextMenu cm, UIElement target)
 	{
+		if (_s.TransparentMode)
+		{
+			cm.Style = (Style)FindResource("HudContextMenu");
+			cm.VerticalOffset = 3.0;
+		}
 		cm.PlacementTarget = target;
 		cm.Placement = PlacementMode.Bottom;
 		cm.StaysOpen = false;
@@ -1627,6 +1632,35 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 		};
 	}
 
+	private Rect GetCurrentMonitorWorkArea()
+	{
+		Rect work = SystemParameters.WorkArea;
+		try
+		{
+			if (_hwnd != IntPtr.Zero)
+			{
+				nint mon = Win32.MonitorFromWindow(_hwnd, 2u);
+				Win32.MONITORINFO lpmi = new Win32.MONITORINFO
+				{
+					cbSize = Marshal.SizeOf<Win32.MONITORINFO>()
+				};
+				if (mon != IntPtr.Zero && Win32.GetMonitorInfoW(mon, ref lpmi))
+				{
+					DpiScale dpi = VisualTreeHelper.GetDpi(this);
+					double left = (double)lpmi.rcWork.Left / dpi.DpiScaleX;
+					double top = (double)lpmi.rcWork.Top / dpi.DpiScaleY;
+					double right = (double)lpmi.rcWork.Right / dpi.DpiScaleX;
+					double bottom = (double)lpmi.rcWork.Bottom / dpi.DpiScaleY;
+					return new Rect(left, top, Math.Max(1.0, right - left), Math.Max(1.0, bottom - top));
+				}
+			}
+		}
+		catch
+		{
+		}
+		return work;
+	}
+
 	private void SetTransparentMode(bool on)
 	{
 		if (on && !_s.TransparentMode && WindowState == WindowState.Normal && !_collapsed && ActualWidth > 100.0)
@@ -1645,8 +1679,23 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 				_s.TransparentHeight = Math.Max(90.0, ActualHeight / Math.Max(0.5, _scaleApplied));
 			}
 		}
+		bool canClamp = IsLoaded && WindowState == WindowState.Normal;
+		double oldLeft = Left;
+		double oldW = (ActualWidth > 0.0) ? ActualWidth : Width;
+		Rect work = canClamp ? GetCurrentMonitorWorkArea() : Rect.Empty;
+		bool anchorRight = canClamp && !double.IsNaN(oldW) && (work.Right - (oldLeft + oldW)) < (oldLeft - work.Left);
 		_s.TransparentMode = on;
 		ApplyTransparentMode(on);
+		if (canClamp)
+		{
+			double newW = (!double.IsNaN(Width) && Width > 0.0) ? Width : ActualWidth;
+			double newH = (!double.IsNaN(Height) && Height > 0.0) ? Height : (ActualHeight > 0.0 ? ActualHeight : MinHeight);
+			double targetLeft = anchorRight ? (oldLeft + oldW - newW) : oldLeft;
+			Left = Math.Max(work.Left, Math.Min(targetLeft, Math.Max(work.Left, work.Right - newW)));
+			Top = Math.Max(work.Top, Math.Min(Top, Math.Max(work.Top, work.Bottom - newH)));
+			_s.Left = Left;
+			_s.Top = Top;
+		}
 		_s.Save();
 	}
 
@@ -2239,52 +2288,80 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 
 	private void Copy_Click(object sender, RoutedEventArgs e)
 	{
-		ExportFight exportFight = _vm.BuildExportFight(Options());
 		if (CurrentStyle() == ChatStyle.Kills)
 		{
+			ExportFight exportFight = _vm.BuildExportFight(Options());
 			ContextMenu contextMenu = new ContextMenu();
 			AddKdChoices(contextMenu, exportFight);
 			Open(contextMenu, (UIElement)sender);
 			return;
 		}
-		if (_vm.Last.ClassFilter.HasValue)
+		if (_vm.IsDummyMode)
 		{
 			CopyAsync(CurrentStyle());
 			return;
 		}
-		SortedDictionary<string, (PlayerClass, int)> sortedDictionary = new SortedDictionary<string, (PlayerClass, int)>(StringComparer.Ordinal);
-		foreach (ExportActor actor in exportFight.Actors)
+		IReadOnlyList<BossFightSummary> bosses = _vm.Last.BossFights;
+		IReadOnlyList<BattleSummary> battles = _vm.Last.Battles;
+		if (bosses.Count == 0 && battles.Count <= 1)
 		{
-			if (actor.Class != PlayerClass.Unknown)
+			CopyAsync(CurrentStyle());
+			return;
+		}
+		int curBattle = _vm.Last.SelectedBattle;
+		int curBoss = _vm.Last.SelectedBossEncounter;
+		ContextMenu contextMenu2 = new ContextMenu();
+		contextMenu2.Items.Add(Mi("All fights", () =>
+		{
+			CopyForFilterAsync(CurrentStyle(), 0, 0);
+		}, curBattle == 0 && curBoss == 0));
+		if (bosses.Count > 0)
+		{
+			contextMenu2.Items.Add(new Separator());
+			contextMenu2.Items.Add(new MenuItem
 			{
-				string key = PlayerClasses.Short(actor.Class);
-				sortedDictionary[key] = (actor.Class, (sortedDictionary.TryGetValue(key, out var value) ? value.Item2 : 0) + 1);
+				Header = "PvE Bosses",
+				IsEnabled = false
+			});
+			foreach (BossFightSummary bf in bosses)
+			{
+				int encIdx = bf.EncounterIndex;
+				string attemptTag = (bf.Attempt > 0) ? $" #{bf.Attempt}" : "";
+				string liveTag = bf.IsLive ? " · Live" : "";
+				string label = $"★ {bf.Name}{attemptTag} · {Num.Dur(bf.DurationMs)} · {Num.Abbrev(bf.TotalDamage)}{liveTag}";
+				contextMenu2.Items.Add(Mi(label, () =>
+				{
+					CopyForFilterAsync(CurrentStyle(), 0, encIdx);
+				}, curBoss == encIdx));
 			}
 		}
-		List<KeyValuePair<string, (PlayerClass, int)>> list = sortedDictionary.Where((KeyValuePair<string, (PlayerClass Cls, int N)> kv) => kv.Value.N >= 3).ToList();
-		if (list.Count == 0)
+		if (battles.Count > 0)
 		{
-			CopyAsync(CurrentStyle());
-			return;
-		}
-		ContextMenu contextMenu2 = new ContextMenu();
-		contextMenu2.Items.Add(Mi(UiMessages.Format("All0", exportFight.Actors.Count), () =>
-		{
-			CopyAsync(CurrentStyle());
-		}));
-		contextMenu2.Items.Add(new Separator());
-		foreach (var (text2, tuple2) in list)
-		{
-			var (cls, _) = tuple2;
-			contextMenu2.Items.Add(Mi(UiMessages.Format("Symbol77", text2, tuple2.Item2), () =>
+			contextMenu2.Items.Add(new Separator());
+			foreach (BattleSummary b in battles)
 			{
-				CopyAsync(CurrentStyle(), cls);
-			}));
+				int idx = b.Index;
+				string liveTag = b.IsLive ? " · Live" : "";
+				string bossTag = (!b.IsPvp && !string.IsNullOrWhiteSpace(b.BossName)) ? $" ({b.BossName})" : "";
+				string label = $"Fight {b.Index}{bossTag} · {Num.Dur(b.DurationMs)} · {Num.Abbrev(b.TotalDamage)}{liveTag}";
+				contextMenu2.Items.Add(Mi(label, () =>
+				{
+					CopyForFilterAsync(CurrentStyle(), idx, 0);
+				}, curBattle == idx && curBoss == 0));
+			}
 		}
 		Open(contextMenu2, (UIElement)sender);
 	}
 
-	private async Task CopyAsync(ChatStyle style, PlayerClass? cls = null, byte? race = null)
+	private async Task CopyForFilterAsync(ChatStyle style, int battleIndex, int bossEncounterIndex)
+	{
+		Task<MeterSnapshot> snapTask = _engine.CaptureSnapshotForCopyAsync(battleIndex, bossEncounterIndex);
+		Task done = await Task.WhenAny(snapTask, Task.Delay(1000));
+		MeterSnapshot snap = (done == snapTask) ? await snapTask : _vm.Last;
+		await CopyAsync(style, snapshot: snap);
+	}
+
+	private async Task CopyAsync(ChatStyle style, PlayerClass? cls = null, byte? race = null, MeterSnapshot? snapshot = null)
 	{
 		if (style.ToString() != _s.CopyStyle)
 		{
@@ -2292,14 +2369,14 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 			_s.Save();
 		}
 		ExportOptions opt = Options(cls, race);
-		ExportFight exportFight = _vm.BuildExportFight(opt);
+		ExportFight exportFight = _vm.BuildExportFight(opt, snapshot);
 		if (exportFight.Actors.Count == 0)
 		{
 			Toast(UiMessages.Get("NothingToCopy"));
 			return;
 		}
 		string text = ChatFormatter.Render(exportFight, style, opt, out var listed);
-		PlayerClass? playerClass = cls ?? _vm.Last.ClassFilter;
+		PlayerClass? playerClass = cls ?? (snapshot ?? _vm.Last).ClassFilter;
 		object obj;
 		if (!playerClass.HasValue)
 		{

@@ -2,6 +2,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using AionDps.Core.Protocol;
 using AionDps.Core.Storage;
 
 namespace AionDps.Core.Transport;
@@ -29,6 +30,10 @@ public sealed class SessionPacketRecorder : IDisposable
 	private long _bytesWritten;
 
 	private bool _enabled;
+
+	private (PacketMeta Meta, byte[] Payload)? _lastWorld;
+
+	private (PacketMeta Meta, byte[] Payload)? _lastSelf;
 
 	public bool Enabled
 	{
@@ -93,6 +98,14 @@ public sealed class SessionPacketRecorder : IDisposable
 		}
 		lock (_gate)
 		{
+			if (meta.Opcode == Op.S_WORLD)
+			{
+				_lastWorld = (meta, payload.ToArray());
+			}
+			else if (meta.Opcode == Op.S_SELF_INFO)
+			{
+				_lastSelf = (meta, payload.ToArray());
+			}
 			if (!_enabled || string.IsNullOrWhiteSpace(_currentSessionId))
 			{
 				return;
@@ -101,28 +114,33 @@ public sealed class SessionPacketRecorder : IDisposable
 			{
 				return;
 			}
-			EnsureOpenLocked();
+			EnsureOpenLocked(meta.Seq);
 			BinaryWriter? w = _writer;
 			if (w == null)
 			{
 				return;
 			}
-			try
-			{
-				w.Write(meta.Seq);
-				w.Write(meta.TickMs);
-				w.Write(meta.BodyLen);
-				w.Write(meta.Opcode);
-				w.Write(meta.EncOpcode);
-				w.Write(meta.LinkType);
-				w.Write(meta.Flags);
-				w.Write((ushort)payload.Length);
-				w.Write(payload);
-				_bytesWritten += ReplayLogSource.BinaryRecordHeaderSize + payload.Length;
-			}
-			catch
-			{
-			}
+			WriteRecordLocked(w, in meta, payload);
+		}
+	}
+
+	private void WriteRecordLocked(BinaryWriter w, in PacketMeta meta, ReadOnlySpan<byte> payload)
+	{
+		try
+		{
+			w.Write(meta.Seq);
+			w.Write(meta.TickMs);
+			w.Write(meta.BodyLen);
+			w.Write(meta.Opcode);
+			w.Write(meta.EncOpcode);
+			w.Write(meta.LinkType);
+			w.Write(meta.Flags);
+			w.Write((ushort)payload.Length);
+			w.Write(payload);
+			_bytesWritten += ReplayLogSource.BinaryRecordHeaderSize + payload.Length;
+		}
+		catch
+		{
 		}
 	}
 
@@ -184,7 +202,7 @@ public sealed class SessionPacketRecorder : IDisposable
 		}
 	}
 
-	private void EnsureOpenLocked()
+	private void EnsureOpenLocked(long currentSeq)
 	{
 		if (_stream != null)
 		{
@@ -200,6 +218,16 @@ public sealed class SessionPacketRecorder : IDisposable
 			_writer.Write(ReplayLogSource.BinaryMagic);
 			_writer.Write(ReplayLogSource.BinaryVersion);
 			_bytesWritten = 8L;
+			if (_lastSelf.HasValue && _lastSelf.Value.Meta.Seq != currentSeq)
+			{
+				PacketMeta selfMeta = _lastSelf.Value.Meta;
+				WriteRecordLocked(_writer, in selfMeta, _lastSelf.Value.Payload);
+			}
+			if (_lastWorld.HasValue && _lastWorld.Value.Meta.Seq != currentSeq)
+			{
+				PacketMeta worldMeta = _lastWorld.Value.Meta;
+				WriteRecordLocked(_writer, in worldMeta, _lastWorld.Value.Payload);
+			}
 		}
 		catch
 		{
