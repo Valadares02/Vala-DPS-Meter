@@ -24,7 +24,7 @@ A modern, high-performance **DPS meter and combat analyzer built specifically fo
 - **Quick Filtering**: Filter by scope (`Everyone`, `Party`, `Alliance`, `Self`), by **class**, or by **fight / boss**.
 - **Automatic Fight Splitting**: Separates encounters within a session using active combat duration (excluding downtime) with strict filtering to prevent PvE mobs from polluting PvP fights and to keep multi-phase/teleporting bosses intact.
 - **Team Kills Scoreboard**: Clickable `Allies - Enemies` badge opening a side-by-side scoreboard (`Your Team` vs `Enemy Team`) with class icons, kills, and deaths.
-- **Configurable Alerts**: Instance enemies popup, **Godstone proc notifications** (Damage, Paralysis, Blind, Silence), and **Kill / AP toasts**.
+- **Configurable Alerts**: Instance enemies popup and **Kill, Duel, Kill Feed, and AP toasts**.
 - **Quick Export**: One-click formatted copy for in-game chat or Discord.
 
 ### Saved Sessions (Permanent History)
