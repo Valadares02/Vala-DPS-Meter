@@ -13,6 +13,8 @@ public static class PvpOutcomeDetector
 {
 	public const double DefaultApMultiplier = 1.5;
 
+	public const uint ArenaOfGloryMapId = 300550000u;
+
 	private readonly record struct GpRule(long MinLoseGp, long WinGp);
 
 	// Base (1.0x) AP thresholds — actual AP is divided by the configured AP multiplier before comparison.
@@ -71,6 +73,30 @@ public static class PvpOutcomeDetector
 		// Win = 100 GP, Lose = 10 or 20 GP
 		case 301220000u:
 			rule = new GpRule(MinLoseGp: 5L, WinGp: 50L);
+			return true;
+
+		// Arena of Harmony (3v3, IDArena_team01):
+		// PTS 4.6 type31: gp_pp=31, ranks 900/100 (70% rank / 30% score) -> Win ~48-53 GP (observed 49-51), Lose ~8-14 GP
+		case 300450000u:
+			rule = new GpRule(MinLoseGp: 3L, WinGp: 30L);
+			return true;
+
+		// Arena of Discipline (1v1, IDArena_pvp02):
+		// PTS 4.6 type31: gp_pp=39, ranks 750/250 -> Win ~52-58 GP, Lose ~15-26 GP
+		case 300360000u:
+			rule = new GpRule(MinLoseGp: 5L, WinGp: 40L);
+			return true;
+
+		// Arena of Chaos (FFA up to 8p, IDArena_pvp01):
+		// PTS 4.6 type31: gp_pp=31, ranks 210/160/135/115/95/75/50/50 -> 1st ~49-56 GP, 2nd-8th ~15-43 GP
+		case 300350000u:
+			rule = new GpRule(MinLoseGp: 5L, WinGp: 46L);
+			return true;
+
+		// Arena of Glory (FFA up to 4p, IDArena_Glory):
+		// PTS 4.6 type31: gp_pp=157, ranks 55/25/15/5 -> 1st ~246-315 GP, 2nd ~129-165 GP (Win); 3rd ~87-116 GP, 4th ~52-67 GP (Lose)
+		case ArenaOfGloryMapId:
+			rule = new GpRule(MinLoseGp: 20L, WinGp: 125L);
 			return true;
 
 		default:
@@ -133,6 +159,61 @@ public static class PvpOutcomeDetector
 			rule = default;
 			return false;
 		}
+	}
+
+	public static int InferGloryPlace(long gpGained)
+	{
+		if (gpGained >= 210L)
+		{
+			return 1;
+		}
+		if (gpGained >= 125L)
+		{
+			return 2;
+		}
+		if (gpGained >= 80L)
+		{
+			return 3;
+		}
+		if (gpGained >= 20L)
+		{
+			return 4;
+		}
+		return 0;
+	}
+
+	public static string FormatOutcomeBadge(uint mapId, SessionOutcome outcome, long gpGained)
+	{
+		if (outcome == SessionOutcome.Unknown)
+		{
+			return "";
+		}
+		if (mapId == ArenaOfGloryMapId)
+		{
+			int place = InferGloryPlace(gpGained);
+			if (place == 1)
+			{
+				return "1ST";
+			}
+			if (place == 2)
+			{
+				return "2ND";
+			}
+			if (place == 3)
+			{
+				return "3RD";
+			}
+			if (place == 4)
+			{
+				return "4TH";
+			}
+		}
+		return outcome switch
+		{
+			SessionOutcome.Win => "WIN",
+			SessionOutcome.Lose => "LOSE",
+			_ => ""
+		};
 	}
 
 	public static SessionOutcome InferFromGp(uint mapId, long gpGained)

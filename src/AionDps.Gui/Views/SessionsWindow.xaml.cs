@@ -50,12 +50,7 @@ public partial class SessionsWindow : Window
 
 		public bool HasOutcome => Summary.Outcome != SessionOutcome.Unknown;
 
-		public string OutcomeText => Summary.Outcome switch
-		{
-			SessionOutcome.Win => "WIN",
-			SessionOutcome.Lose => "LOSE",
-			_ => ""
-		};
+		public string OutcomeText => PvpOutcomeDetector.FormatOutcomeBadge(Summary.MapId, Summary.Outcome, Summary.GpGained);
 
 		public Brush OutcomeBackground => (Summary.Outcome == SessionOutcome.Win) ? WinBgBrush : LoseBgBrush;
 
@@ -72,7 +67,9 @@ public partial class SessionsWindow : Window
 				if (Summary.IsDuel)
 				{
 					string score = $"{Summary.DuelWins}-{Summary.DuelLosses}" + (Summary.DuelDraws > 0 ? $"-{Summary.DuelDraws}" : "");
-					fightsTag = $"{Summary.FightCount}f · Duel ({score})";
+					int duelCount = Summary.DuelWins + Summary.DuelLosses + Summary.DuelDraws;
+					int shownFights = (duelCount > 0) ? duelCount : Summary.FightCount;
+					fightsTag = $"{shownFights}f · Duel ({score})";
 				}
 				else if (Summary.PvpFightCount > 0 && Summary.PveFightCount > 0)
 				{
@@ -850,16 +847,13 @@ public partial class SessionsWindow : Window
 			MaxHeight = 420.0
 		};
 		SessionContentFilter effective = EffectiveContentFilter();
-		int pvpCount = _selectedRecord.Fights.Count((SavedFight f) => f.IsPvp);
-		int pveCount = _selectedRecord.Fights.Count((SavedFight f) => !f.IsPvp);
-		int pvpLabelCount = Math.Max(pvpCount, _selectedRecord.PvpFightCount);
-		int pveLabelCount = Math.Max(pveCount, _selectedRecord.PveFightCount);
+		(int allLabelCount, int pvpLabelCount, int pveLabelCount) = _selectedRecord.GetDisplayFightCounts();
 
 		MenuItem allItem = new MenuItem
 		{
-			Header = UiMessages.Format("AllFightsInSessionCount", _selectedRecord.FightCount),
+			Header = UiMessages.Format("AllFightsInSessionCount", allLabelCount),
 			IsCheckable = true,
-			IsChecked = !_selectedFightIndex.HasValue && effective == SessionContentFilter.All
+			IsChecked = !_selectedFightIndex.HasValue && !_selectedBattleIndex.HasValue && effective == SessionContentFilter.All
 		};
 		allItem.Click += (object _, RoutedEventArgs _) =>
 		{
@@ -1076,13 +1070,12 @@ public partial class SessionsWindow : Window
 		}
 		string localStart = _selectedRecord.StartedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 		string who = string.IsNullOrWhiteSpace(_selectedRecord.SelfName) ? "" : ($"{_selectedRecord.SelfName} · ");
-		int pvpCount = Math.Max(_selectedRecord.PvpFightCount, _selectedRecord.Fights.Count((SavedFight f) => f.IsPvp));
-		int pveCount = Math.Max(_selectedRecord.PveFightCount, _selectedRecord.Fights.Count((SavedFight f) => !f.IsPvp));
+		(int allCount, int pvpCount, int pveCount) = _selectedRecord.GetDisplayFightCounts();
 		string fightsSummary = effective switch
 		{
 			SessionContentFilter.Pvp when !_selectedFightIndex.HasValue => $"{pvpCount} PvP fights",
 			SessionContentFilter.Pve when !_selectedFightIndex.HasValue => $"{pveCount} PvE fights",
-			_ => $"{_selectedRecord.FightCount} fights",
+			_ => $"{allCount} fights",
 		};
 		DetailSubtitle.Text = $"{localStart} · {who}{Num.Dur(snap.DurationMs)} · {fightsSummary}";
 		(int fk, int ek) = _selectedRecord.GetTeamKills();
@@ -1101,7 +1094,7 @@ public partial class SessionsWindow : Window
 		SessionOutcome effOutcome = _selectedRecord.GetEffectiveOutcome(_settings.ApMultiplier);
 		if (effOutcome == SessionOutcome.Win)
 		{
-			OutcomeBadgeText.Text = "WIN";
+			OutcomeBadgeText.Text = PvpOutcomeDetector.FormatOutcomeBadge(_selectedRecord.MapId, effOutcome, _selectedRecord.GpGained);
 			OutcomeBadgeText.Foreground = WinFgBrush;
 			OutcomeBadge.Background = WinBgBrush;
 			OutcomeBadge.BorderBrush = WinBorderBrush;
@@ -1109,7 +1102,7 @@ public partial class SessionsWindow : Window
 		}
 		else if (effOutcome == SessionOutcome.Lose)
 		{
-			OutcomeBadgeText.Text = "LOSE";
+			OutcomeBadgeText.Text = PvpOutcomeDetector.FormatOutcomeBadge(_selectedRecord.MapId, effOutcome, _selectedRecord.GpGained);
 			OutcomeBadgeText.Foreground = LoseFgBrush;
 			OutcomeBadge.Background = LoseBgBrush;
 			OutcomeBadge.BorderBrush = LoseBorderBrush;
@@ -1144,7 +1137,7 @@ public partial class SessionsWindow : Window
 			{
 				SessionContentFilter.Pvp => UiMessages.Format("PvpFightsInSessionCount", pvpCount),
 				SessionContentFilter.Pve => UiMessages.Format("PveFightsInSessionCount", pveCount),
-				_ => UiMessages.Format("AllFightsInSessionCount", _selectedRecord.FightCount),
+				_ => UiMessages.Format("AllFightsInSessionCount", allCount),
 			};
 		}
 		if (_lootTab)

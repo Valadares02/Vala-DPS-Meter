@@ -137,6 +137,8 @@ public sealed class MeterSnapshot
 
 	public long SessionApGained;
 
+	public long SessionGpGained;
+
 	public long SessionApLost;
 
 	public int GroupCount;

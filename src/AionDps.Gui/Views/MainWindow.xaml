@@ -99,6 +99,9 @@
                 <ToggleButton Name="HudClickThroughBtn" Style="{StaticResource IconToggle}" Width="18" Height="18" ToolTip="{res:Text ClickThroughToggleTip}" Click="HudClickThrough_Click">
                   <Path Data="M4,2 L4,13 L7,10 L10,15 L12,14 L9,9 L13,9 Z" Width="9" Height="10" Stretch="Uniform" StrokeThickness="1.3" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                 </ToggleButton>
+                <Button Name="HudCollapseBtn" Style="{StaticResource Chrome}" Width="18" Height="18" Padding="0" ToolTip="{res:Text Minimize}" AutomationProperties.Name="{res:Text Minimize}" Click="Collapse_Click">
+                  <Path Data="M1,5 L10,5" Width="11" Height="10" Stroke="{DynamicResource FgDim}" StrokeThickness="1.4" />
+                </Button>
                 <Button Name="HudExitBtn" Style="{StaticResource Chrome}" Width="18" Height="18" Padding="0" ToolTip="{res:Text Exit}" AutomationProperties.Name="{res:Text Exit}" Click="Exit_Click">
                   <Path Data="M3,3 L13,13 M13,3 L3,13" Width="9" Height="9" Stretch="Uniform" Stroke="{DynamicResource FgDim}" StrokeThickness="1.4" />
                 </Button>
@@ -120,16 +123,6 @@
                     <DropShadowEffect BlurRadius="3" ShadowDepth="1" Opacity="0.95" Color="#000000" />
                   </TextBlock.Effect>
                 </TextBlock>
-                <Border VerticalAlignment="Center" Margin="5,0,0,0" Padding="3,0" CornerRadius="2" Background="{Binding SessionOutcomeBackground}" BorderBrush="{Binding SessionOutcomeBorder}" BorderThickness="1" Visibility="{Binding HasSessionOutcome, Converter={StaticResource BoolHide}}">
-                  <TextBlock FontSize="8.5" FontWeight="Bold" Foreground="{Binding SessionOutcomeForeground}" Text="{Binding SessionOutcomeText}" />
-                </Border>
-                <Border VerticalAlignment="Center" Margin="4,0,0,0" Padding="4,0" CornerRadius="2" Background="#440F172A" BorderBrush="#44FFFFFF" BorderThickness="1" Cursor="Hand" Visibility="{Binding HasTeamKills, Converter={StaticResource BoolHide}}" ToolTip="Click to view kills breakdown" MouseLeftButtonUp="TeamKills_Click">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock FontSize="9.5" FontWeight="SemiBold" Foreground="{Binding FriendlyKillBrush}" Typography.NumeralAlignment="Tabular" Text="{Binding FriendlyKills}" />
-                    <TextBlock FontSize="9" Foreground="#88FFFFFF" Margin="2,0" Text="-" />
-                    <TextBlock FontSize="9.5" FontWeight="SemiBold" Foreground="{Binding EnemyKillBrush}" Typography.NumeralAlignment="Tabular" Text="{Binding EnemyKills}" />
-                  </StackPanel>
-                </Border>
               </StackPanel>
             </DockPanel>
             <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,1,0,1" Visibility="{Binding ShowBossTimers, Converter={StaticResource BoolHide}}" ToolTip="{Binding BossTimerTooltip}">
@@ -154,6 +147,18 @@
                   <DropShadowEffect BlurRadius="3" ShadowDepth="1" Opacity="0.95" Color="#000000" />
                 </TextBlock.Effect>
               </TextBlock>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,1,0,1" Visibility="{Binding ShowHudResultRow, Converter={StaticResource BoolHide}}">
+              <Border VerticalAlignment="Center" Margin="2,0" Padding="5,0" CornerRadius="2.5" Background="{Binding SessionOutcomeBackground}" BorderBrush="{Binding SessionOutcomeBorder}" BorderThickness="1" Visibility="{Binding HasSessionOutcome, Converter={StaticResource BoolHide}}">
+                <TextBlock FontSize="9.5" FontWeight="Bold" Foreground="{Binding SessionOutcomeForeground}" Text="{Binding SessionOutcomeText}" />
+              </Border>
+              <Border VerticalAlignment="Center" Margin="2,0" Padding="5,0" CornerRadius="2.5" Background="#440F172A" BorderBrush="#44FFFFFF" BorderThickness="1" Cursor="Hand" Visibility="{Binding HasTeamKills, Converter={StaticResource BoolHide}}" ToolTip="Click to view kills breakdown" MouseLeftButtonUp="TeamKills_Click">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontSize="10" FontWeight="Bold" Foreground="{Binding FriendlyKillBrush}" Typography.NumeralAlignment="Tabular" Text="{Binding FriendlyKills}" />
+                  <TextBlock FontSize="9.5" Foreground="#88FFFFFF" Margin="3,0" Text="-" />
+                  <TextBlock FontSize="10" FontWeight="Bold" Foreground="{Binding EnemyKillBrush}" Typography.NumeralAlignment="Tabular" Text="{Binding EnemyKills}" />
+                </StackPanel>
+              </Border>
             </StackPanel>
             <DockPanel Grid.Row="2" Margin="0,1,0,3">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -288,6 +293,69 @@
               </Grid.RowDefinitions>
               <DockPanel Grid.Row="0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding ShowDummySaveActions, Converter={StaticResource BoolHide}}">
+                    <Button Name="DummySaveBtn"
+                            Content="Save"
+                            Height="19"
+                            Padding="7,0"
+                            Margin="0,0,4,0"
+                            FontSize="10.5"
+                            FontWeight="SemiBold"
+                            Foreground="#FF86EFAC"
+                            Cursor="Hand"
+                            ToolTip="Save Training Dummy session"
+                            Click="DummySave_Click">
+                      <Button.Template>
+                        <ControlTemplate TargetType="{x:Type Button}">
+                          <Border Name="Bd"
+                                  CornerRadius="3"
+                                  Background="#294ADE80"
+                                  BorderBrush="#804ADE80"
+                                  BorderThickness="1"
+                                  Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                          <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter TargetName="Bd" Property="Background" Value="#454ADE80" />
+                              <Setter TargetName="Bd" Property="BorderBrush" Value="#FF4ADE80" />
+                            </Trigger>
+                          </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                      </Button.Template>
+                    </Button>
+                    <Button Name="DummyDiscardBtn"
+                            Content="Discard"
+                            Height="19"
+                            Padding="6,0"
+                            Margin="0,0,6,0"
+                            FontSize="10.5"
+                            FontWeight="Medium"
+                            Foreground="#FFCBD5E1"
+                            Cursor="Hand"
+                            ToolTip="Discard Training Dummy session"
+                            Click="DummyDiscard_Click">
+                      <Button.Template>
+                        <ControlTemplate TargetType="{x:Type Button}">
+                          <Border Name="Bd"
+                                  CornerRadius="3"
+                                  Background="#14FFFFFF"
+                                  BorderBrush="#33FFFFFF"
+                                  BorderThickness="1"
+                                  Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                          <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter TargetName="Bd" Property="Background" Value="#29F87171" />
+                              <Setter TargetName="Bd" Property="BorderBrush" Value="#80F87171" />
+                              <Setter Property="Foreground" Value="#FFFCA5A5" />
+                            </Trigger>
+                          </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                      </Button.Template>
+                    </Button>
+                  </StackPanel>
                   <Button Style="{StaticResource Chrome}" Width="20" Height="19" Padding="0" Margin="0,0,2,0" ToolTip="Restart Training Dummy test" Click="DummyRestart_Click">
                     <Path Data="M3,5 A4.5,4.5 0 1 1 2.2,9.5 M3,1.5 L3,5 L6.5,5" Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource FgSoft}" StrokeThickness="1.3" />
                   </Button>
@@ -295,10 +363,10 @@
                     <Path Data="M3,3 L11,11 M11,3 L3,11" Width="9" Height="9" Stretch="Uniform" Stroke="{DynamicResource Salmon}" StrokeThickness="1.4" />
                   </Button>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                  <Ellipse Width="6" Height="6" Fill="{Binding DummyStatusBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                  <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding DummyStatusBrush}" Typography.NumeralAlignment="Tabular" Text="{Binding DummyStatusText}" VerticalAlignment="Center" />
-                </StackPanel>
+                <DockPanel VerticalAlignment="Center" LastChildFill="True">
+                  <Ellipse DockPanel.Dock="Left" Width="6" Height="6" Fill="{Binding DummyStatusBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                  <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding DummyStatusBrush}" Typography.NumeralAlignment="Tabular" Text="{Binding DummyStatusText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </DockPanel>
               </DockPanel>
               <Border Grid.Row="1" Height="3" Margin="0,5,0,0" CornerRadius="1.5" Background="#24FFFFFF" ClipToBounds="True">
                 <Grid>

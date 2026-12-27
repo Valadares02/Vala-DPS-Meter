@@ -279,6 +279,9 @@ public sealed class SessionArchive
 			SessionOutcome.Lose => "lose",
 			_ => ""
 		};
+		string gloryBadge = (item.MapId == PvpOutcomeDetector.ArenaOfGloryMapId)
+			? PvpOutcomeDetector.FormatOutcomeBadge(item.MapId, item.Outcome, item.GpGained)
+			: "";
 		foreach (string token in tokens)
 		{
 			bool hit =
@@ -290,6 +293,7 @@ public sealed class SessionArchive
 				dateDashEu.Contains(token, StringComparison.OrdinalIgnoreCase) ||
 				mapIdText.Contains(token, StringComparison.OrdinalIgnoreCase) ||
 				(outcomeText.Length > 0 && outcomeText.Equals(token, StringComparison.OrdinalIgnoreCase)) ||
+				(gloryBadge.Length > 0 && gloryBadge.Equals(token, StringComparison.OrdinalIgnoreCase)) ||
 				item.PlayerNames.Any((string p) => p.Contains(token, StringComparison.OrdinalIgnoreCase)) ||
 				item.FightTitles.Any((string f) => f.Contains(token, StringComparison.OrdinalIgnoreCase));
 			if (!hit)
@@ -393,6 +397,29 @@ public sealed class SessionArchive
 						}
 					}
 					cachedSummary.OutcomeChecked = true;
+					dirty = true;
+				}
+				if (!cachedSummary.GpOutcomeChecked || (cachedSummary.MapId == PvpOutcomeDetector.ArenaOfGloryMapId && cachedSummary.GpGained == 0L))
+				{
+					bool needsRecalc = (!cachedSummary.OutcomeManual && PvpOutcomeDetector.HasGpRule(cachedSummary.MapId))
+						&& (cachedSummary.Outcome == SessionOutcome.Unknown || cachedSummary.MapId == PvpOutcomeDetector.ArenaOfGloryMapId);
+					if (needsRecalc)
+					{
+						try
+						{
+							SavedSessionRecord? rec = JsonSerializer.Deserialize<SavedSessionRecord>(File.ReadAllText(file), JsonOpts);
+							if (rec != null)
+							{
+								cachedSummary.GpGained = rec.GpGained;
+								cachedSummary.OutcomeManual = rec.OutcomeManual;
+								cachedSummary.Outcome = rec.GetEffectiveOutcome(FallbackApMultiplier);
+							}
+						}
+						catch
+						{
+						}
+					}
+					cachedSummary.GpOutcomeChecked = true;
 					dirty = true;
 				}
 				_index.Add(cachedSummary);

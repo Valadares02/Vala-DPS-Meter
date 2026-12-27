@@ -1522,6 +1522,7 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 	{
 		_lastDummySeconds = seconds;
 		SetMode(MeterMode.Damage);
+		_vm.ResetDummySaveActions();
 		_engine.StartTrainingDummy(seconds);
 		int mins = Math.Max(1, seconds / 60);
 		Toast($"Training Dummy armed ({mins}m) — hit the dummy to start!");
@@ -1573,6 +1574,27 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 			mi.Click += (object _, RoutedEventArgs _) => StartDummyParse(sec);
 			cm.Items.Add(mi);
 		}
+	}
+
+	private void DummySave_Click(object sender, RoutedEventArgs e)
+	{
+		SavedSessionRecord? dummyRec = _engine.LastDummySessionRecord;
+		if (dummyRec != null)
+		{
+			_archive.Save(dummyRec);
+			_vm.DismissDummySaveActions();
+			Toast("Training Dummy session saved!");
+		}
+		else
+		{
+			_vm.DismissDummySaveActions();
+		}
+	}
+
+	private void DummyDiscard_Click(object sender, RoutedEventArgs e)
+	{
+		_vm.DismissDummySaveActions();
+		Toast("Training Dummy session discarded.");
 	}
 
 	private void DummyRestart_Click(object sender, RoutedEventArgs e)
@@ -2231,7 +2253,8 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 			Point val;
 			try
 			{
-				val = CollapseBtn.TranslatePoint(new Point(0.0, 0.0), this);
+				FrameworkElement anchor = _s.TransparentMode ? HudCollapseBtn : CollapseBtn;
+				val = anchor.TranslatePoint(new Point(0.0, 0.0), this);
 			}
 			catch
 			{

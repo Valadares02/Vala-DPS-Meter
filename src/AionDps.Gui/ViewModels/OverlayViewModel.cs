@@ -276,18 +276,15 @@ public sealed class OverlayViewModel : Notifier
 
 	public bool HasSessionOutcome => Last.SessionOutcome != SessionOutcome.Unknown;
 
-	public string SessionOutcomeText => Last.SessionOutcome switch
-	{
-		SessionOutcome.Win => "WIN",
-		SessionOutcome.Lose => "LOSE",
-		_ => ""
-	};
+	public string SessionOutcomeText => PvpOutcomeDetector.FormatOutcomeBadge(Last.MapId, Last.SessionOutcome, Last.SessionGpGained);
 
 	public Brush SessionOutcomeBackground => (Last.SessionOutcome == SessionOutcome.Win) ? WinBgBrush : LoseBgBrush;
 
 	public Brush SessionOutcomeBorder => (Last.SessionOutcome == SessionOutcome.Win) ? WinBorderBrush : LoseBorderBrush;
 
 	public Brush SessionOutcomeForeground => (Last.SessionOutcome == SessionOutcome.Win) ? WinFgBrush : LoseFgBrush;
+
+	public bool ShowHudResultRow => !ShowBossTimers && (HasSessionOutcome || HasTeamKills);
 
 	public string ClassFilterLabel
 	{
@@ -969,6 +966,7 @@ public sealed class OverlayViewModel : Notifier
 		Raise("SessionOutcomeBackground");
 		Raise("SessionOutcomeBorder");
 		Raise("SessionOutcomeForeground");
+		Raise("ShowHudResultRow");
 		Raise("DamageTakenTabLabel");
 		Raise("CcTabLabel");
 		Raise("CcTakenTabLabel");
@@ -1089,6 +1087,28 @@ public sealed class OverlayViewModel : Notifier
 
 	private int _prevDummyState;
 
+	private bool _dummySaveDismissed;
+
+	public bool ShowDummySaveActions => Last.DummyState == 3 && Last.TotalDamage > 0L && !_dummySaveDismissed;
+
+	public void DismissDummySaveActions()
+	{
+		if (!_dummySaveDismissed)
+		{
+			_dummySaveDismissed = true;
+			Raise("ShowDummySaveActions");
+		}
+	}
+
+	public void ResetDummySaveActions()
+	{
+		if (_dummySaveDismissed)
+		{
+			_dummySaveDismissed = false;
+			Raise("ShowDummySaveActions");
+		}
+	}
+
 	public void SelectEncounter(int key)
 	{
 		SelectedEncounterKey = key;
@@ -1157,14 +1177,20 @@ public sealed class OverlayViewModel : Notifier
 		Raise("HasTargetHpFill");
 		Raise("TargetHpTooltip");
 		Raise("ShowBossTimers");
+		Raise("ShowHudResultRow");
 		Raise("ShowNormalBossTimers");
 		Raise("BossEnrageText");
 		Raise("BossEnrageBrush");
 		Raise("BossKillingInText");
 		Raise("BossKillingInBrush");
 		Raise("BossTimerTooltip");
+		if (s.DummyState != 3 && _dummySaveDismissed)
+		{
+			_dummySaveDismissed = false;
+		}
 		Raise("DummyStatusText");
 		Raise("DummyStatusBrush");
+		Raise("ShowDummySaveActions");
 		Raise("EmptyText");
 		if (_prevDummyState == 2 && s.DummyState == 3)
 		{

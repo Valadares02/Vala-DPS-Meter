@@ -167,6 +167,9 @@ public sealed class MeterEngine : IDisposable
 	private long _dummyTargetMs;
 	private long _dummyStartMs;
 	private Encounter? _dummyEncounter;
+	private SavedSessionRecord? _lastDummyRecord;
+
+	public SavedSessionRecord? LastDummySessionRecord => Volatile.Read(in _lastDummyRecord);
 
 	private uint _authSelfId;
 
@@ -671,28 +674,42 @@ public sealed class MeterEngine : IDisposable
 		if (_session.IsDuelSession)
 		{
 			uint selfId = _entities.SelfId;
-			bool involvesSelf = selfId != 0u && (num == selfId || targetId == selfId);
-			bool involvesOpp = _duelOpponentId != 0u && (num == _duelOpponentId || targetId == _duelOpponentId);
+			uint resolvedTarget = (_opt.AttributeSummonsToOwner && targetId != 0u) ? _entities.ResolveOwner(targetId) : targetId;
+			bool involvesSelf = selfId != 0u && (num == selfId || resolvedTarget == selfId);
+			bool involvesOpp = _duelOpponentId != 0u && (num == _duelOpponentId || resolvedTarget == _duelOpponentId);
 			if (!involvesSelf && !involvesOpp)
 			{
 				return;
 			}
-			if (_inActiveDuel && _duelOpponentId != 0u && selfId != 0u)
+			if (_inActiveDuel)
 			{
-				bool srcIsDuel = num == selfId || num == _duelOpponentId;
-				bool tgtIsDuel = targetId == selfId || targetId == _duelOpponentId;
-				if (!srcIsDuel || !tgtIsDuel)
+				if (_duelOpponentId != 0u && selfId != 0u)
+				{
+					bool srcIsDuel = num == selfId || num == _duelOpponentId;
+					bool tgtIsDuel = resolvedTarget == selfId || resolvedTarget == _duelOpponentId;
+					if (!srcIsDuel || !tgtIsDuel)
+					{
+						return;
+					}
+				}
+			}
+			else
+			{
+				// Between rematches: never end the duel session on self-damage / HP-cost buffs
+				// (e.g. Gladiator skill 287), fall/unattributed damage, or 0-damage hits.
+				if (num == 0u || resolvedTarget == 0u || num == resolvedTarget || damage <= 0)
 				{
 					return;
 				}
-			}
-			if (!_inActiveDuel && _duelEndedMs > 0L && timeMs - _duelEndedMs > 3000L && involvesSelf)
-			{
-				Entity? targetEnt = _entities.Get(targetId);
-				bool targetIsNpc = targetEnt != null && targetEnt.Kind == EntityKind.Npc && targetEnt.OwnerId == 0u && !targetEnt.LooksLikePet;
-				if (targetIsNpc || !involvesOpp)
+				// Only leave the Duel session when the player engages real combat (>3s post-duel)
+				// with a different combatant (mob, dummy, or another player != duel opponent).
+				if (_duelEndedMs > 0L && timeMs - _duelEndedMs > 3000L && involvesSelf && !involvesOpp)
 				{
 					StartNewSession(timeMs, 0L);
+				}
+				else
+				{
+					return;
 				}
 			}
 		}
@@ -777,8 +794,7 @@ public sealed class MeterEngine : IDisposable
 				}
 				else
 				{
-					_dummyState = 3;
-					_dummyEncounter.EndMs = _dummyStartMs + _dummyTargetMs;
+					FinishDummyParse();
 				}
 			}
 		}
@@ -2265,6 +2281,22 @@ public sealed class MeterEngine : IDisposable
 		{
 			return;
 		}
+		if (_session.IsDuelSession)
+		{
+			if (!_inActiveDuel)
+			{
+				return;
+			}
+			uint selfId = _entities.SelfId;
+			uint ccOwner = (_opt.AttributeSummonsToOwner && act.OwnerId != 0u) ? _entities.ResolveOwner(act.OwnerId) : act.OwnerId;
+			uint ccTarget = (_opt.AttributeSummonsToOwner && act.TargetId != 0u) ? _entities.ResolveOwner(act.TargetId) : act.TargetId;
+			bool ownerIsDuel = (selfId != 0u && ccOwner == selfId) || (_duelOpponentId != 0u && ccOwner == _duelOpponentId);
+			bool targetIsDuel = (selfId != 0u && ccTarget == selfId) || (_duelOpponentId != 0u && ccTarget == _duelOpponentId);
+			if (!ownerIsDuel || !targetIsDuel)
+			{
+				return;
+			}
+		}
 		Encounter? enc = act.Encounter;
 		if (enc != null && enc.Closed)
 		{
@@ -3243,6 +3275,7 @@ public sealed class MeterEngine : IDisposable
 					_dummyTargetMs = 0L;
 					_dummyStartMs = 0L;
 					_dummyEncounter = null;
+					Volatile.Write(ref _lastDummyRecord, null);
 				}
 				else
 				{
@@ -3250,6 +3283,7 @@ public sealed class MeterEngine : IDisposable
 					_dummyStartMs = 0L;
 					_dummyEncounter = new Encounter(0, 0L);
 					_dummyState = 1;
+					Volatile.Write(ref _lastDummyRecord, null);
 				}
 				Volatile.Write(ref _snapshot, BuildSnapshot(Now()));
 			}
@@ -4236,8 +4270,8 @@ public sealed class MeterEngine : IDisposable
 
 	private void HandleDuelStart(long timeMs, uint oppId)
 	{
-		string oppName = (oppId != 0u) ? _entities.Display(oppId) : "";
-		if (oppName.StartsWith('#') || string.IsNullOrWhiteSpace(oppName))
+		string oppName = (oppId != 0u) ? (_entities.Get(oppId)?.Name ?? "") : "";
+		if (oppName.StartsWith('#') || string.IsNullOrWhiteSpace(oppName) || string.Equals(oppName, "Unnamed", StringComparison.OrdinalIgnoreCase))
 		{
 			oppName = "";
 		}
@@ -4263,7 +4297,7 @@ public sealed class MeterEngine : IDisposable
 			{
 				_session.DuelOpponentId = oppId;
 			}
-			if (string.IsNullOrEmpty(_session.DuelOpponentName) && !string.IsNullOrEmpty(oppName))
+			if ((string.IsNullOrEmpty(_session.DuelOpponentName) || string.Equals(_session.DuelOpponentName, "Unnamed", StringComparison.OrdinalIgnoreCase)) && !string.IsNullOrEmpty(oppName))
 			{
 				_session.DuelOpponentName = oppName;
 				_session.MapName = $"Duel vs {oppName}";
@@ -4293,8 +4327,92 @@ public sealed class MeterEngine : IDisposable
 		{
 			oppEnt = _entities.Get(oppId);
 		}
-		string oppName = !string.IsNullOrWhiteSpace(rawOppName) ? rawOppName : (!string.IsNullOrEmpty(_session.DuelOpponentName) ? _session.DuelOpponentName : ((oppId != 0u) ? _entities.Display(oppId) : ""));
-		if (oppName.StartsWith('#'))
+		if (oppId == 0u)
+		{
+			Dictionary<uint, long> scores = new Dictionary<uint, long>();
+			foreach (Encounter enc in _live.Values)
+			{
+				if (enc.Closed)
+				{
+					continue;
+				}
+				bool encInvolvesSelf = selfId != 0u && (enc.TargetId == selfId || enc.Actors.ContainsKey(selfId));
+				if (!encInvolvesSelf)
+				{
+					continue;
+				}
+				foreach (KeyValuePair<uint, CombatantStats> kv in enc.Actors)
+				{
+					if (kv.Key == 0u || kv.Key == selfId)
+					{
+						continue;
+					}
+					Entity? cand = _entities.Get(kv.Key);
+					if (cand != null && cand.Kind != EntityKind.Player)
+					{
+						continue;
+					}
+					long s = kv.Value.TotalDamage + kv.Value.DamageTaken;
+					if (s > 0L)
+					{
+						scores[kv.Key] = scores.GetValueOrDefault(kv.Key) + s;
+					}
+				}
+				if (enc.TargetId != 0u && enc.TargetId != selfId && enc.TotalDamage > 0L)
+				{
+					Entity? tgtCand = _entities.Get(enc.TargetId);
+					if (tgtCand == null || tgtCand.Kind == EntityKind.Player)
+					{
+						scores[enc.TargetId] = scores.GetValueOrDefault(enc.TargetId) + enc.TotalDamage;
+					}
+				}
+			}
+			if (scores.Count == 0)
+			{
+				foreach (KeyValuePair<uint, CombatantStats> kv in _session.Totals.Actors)
+				{
+					if (kv.Key == 0u || kv.Key == selfId)
+					{
+						continue;
+					}
+					Entity? cand = _entities.Get(kv.Key);
+					if (cand != null && cand.Kind != EntityKind.Player)
+					{
+						continue;
+					}
+					long s = kv.Value.TotalDamage + kv.Value.DamageTaken;
+					if (s > 0L)
+					{
+						scores[kv.Key] = scores.GetValueOrDefault(kv.Key) + s;
+					}
+				}
+			}
+			long bestDmg = 0L;
+			foreach (KeyValuePair<uint, long> kv in scores)
+			{
+				if (kv.Value > bestDmg)
+				{
+					bestDmg = kv.Value;
+					oppId = kv.Key;
+				}
+			}
+			if (oppId != 0u)
+			{
+				oppEnt = _entities.Get(oppId);
+			}
+		}
+		if (oppId != 0u && !string.IsNullOrWhiteSpace(rawOppName))
+		{
+			Entity touchedOpp = _entities.Touch(oppId, timeMs);
+			touchedOpp.Kind = EntityKind.Player;
+			if (string.IsNullOrEmpty(touchedOpp.Name))
+			{
+				touchedOpp.Name = rawOppName;
+			}
+			oppEnt = touchedOpp;
+		}
+		string oppName = !string.IsNullOrWhiteSpace(rawOppName) ? rawOppName : (!string.IsNullOrEmpty(_session.DuelOpponentName) ? _session.DuelOpponentName : ((oppId != 0u) ? (_entities.Get(oppId)?.Name ?? "") : ""));
+		if (oppName.StartsWith('#') || string.Equals(oppName, "Unnamed", StringComparison.OrdinalIgnoreCase))
 		{
 			oppName = "";
 		}
@@ -4317,7 +4435,7 @@ public sealed class MeterEngine : IDisposable
 			{
 				_session.DuelOpponentId = oppId;
 			}
-			if (string.IsNullOrEmpty(_session.DuelOpponentName) && !string.IsNullOrEmpty(oppName))
+			if ((string.IsNullOrEmpty(_session.DuelOpponentName) || string.Equals(_session.DuelOpponentName, "Unnamed", StringComparison.OrdinalIgnoreCase)) && !string.IsNullOrEmpty(oppName))
 			{
 				_session.DuelOpponentName = oppName;
 				_session.MapName = $"Duel vs {oppName}";
@@ -8076,6 +8194,7 @@ public sealed class MeterEngine : IDisposable
 			EnemyKills = ComputeTeamKills(Viewed()).Enemy,
 			SessionOutcome = Viewed().Outcome,
 			SessionApGained = _session.ApGained,
+			SessionGpGained = Viewed().GpGained,
 			SessionApLost = _session.ApLost,
 			DropKinah = _dropKinah,
 			DropExp = _dropExp,
@@ -8106,8 +8225,7 @@ public sealed class MeterEngine : IDisposable
 		{
 			if (_dummyState == 2 && _dummyStartMs > 0L && now - _dummyStartMs >= _dummyTargetMs)
 			{
-				_dummyState = 3;
-				_dummyEncounter.EndMs = _dummyStartMs + _dummyTargetMs;
+				FinishDummyParse();
 			}
 			long dummyElapsed = _dummyState switch
 			{
@@ -8266,6 +8384,83 @@ public sealed class MeterEngine : IDisposable
 		meterSnapshot.Actors = StampScore(rows);
 		meterSnapshot.Targets = LiveTargets();
 		return meterSnapshot;
+	}
+
+	private void FinishDummyParse()
+	{
+		_dummyState = 3;
+		if (_dummyEncounter == null || _dummyStartMs <= 0L || _dummyTargetMs <= 0L)
+		{
+			return;
+		}
+		_dummyEncounter.EndMs = _dummyStartMs + _dummyTargetMs;
+		List<ActorRow> allDummyRows = BuildRows(_dummyEncounter, 0u, _dummyEncounter.EndMs, out _, allSkills: true, scoped: false);
+		uint selfId = _entities.SelfId;
+		List<ActorRow> selfOnly = allDummyRows.Where((ActorRow r) => selfId != 0u && r.Id == selfId && r.Damage > 0L).ToList();
+		long dummyTotal = selfOnly.Sum((ActorRow r) => r.Damage);
+		if (dummyTotal <= 0L || selfOnly.Count == 0)
+		{
+			Volatile.Write(ref _lastDummyRecord, null);
+			return;
+		}
+		long durMs = Math.Max(1L, _dummyTargetMs);
+		foreach (ActorRow r in selfOnly)
+		{
+			r.Dps = (double)r.Damage * 1000.0 / (double)durMs;
+			r.Share = 1.0;
+			if (_dummyEncounter.Actors.TryGetValue(r.Id, out CombatantStats? st))
+			{
+				List<(long Start, CombatantStats Stats)> bucket = new List<(long, CombatantStats)>(1) { (_dummyEncounter.StartMs, st) };
+				(List<TimelineRow> tl, bool tlTrunc) = MergeTimeline(bucket, _dummyEncounter.StartMs);
+				r.Timeline = tl;
+				r.TimelineTruncated = tlTrunc;
+			}
+		}
+		int mins = Math.Max(1, (int)Math.Round(_dummyTargetMs / 60000.0));
+		string title = $"Training Dummy ({mins}m)";
+		string selfName = (selfId != 0u) ? _entities.Display(selfId) : "";
+		byte selfRace = (selfId != 0u) ? (_entities.Get(selfId)?.Race ?? byte.MaxValue) : byte.MaxValue;
+		HashSet<uint> actorIds = new HashSet<uint>(selfOnly.Select((ActorRow a) => a.Id));
+		long chartBase = (_dummyEncounter.Chart.BaseMs > 0L) ? _dummyEncounter.Chart.BaseMs : _dummyEncounter.StartMs;
+		SavedChartData? chart = SavedChartData.BuildFromTracker(_dummyEncounter.Chart, chartBase, durMs, "", actorIds);
+		List<SavedActor> savedActors = selfOnly.Select((ActorRow a) => SavedActor.FromActorRow(a, 24)).ToList();
+		List<SavedFight> savedFights = new List<SavedFight>(1)
+		{
+			new SavedFight
+			{
+				Index = 1,
+				BattleIndex = 1,
+				Title = title,
+				IsPvp = false,
+				IsBoss = false,
+				StartOffsetMs = 0L,
+				DurationMs = durMs,
+				TotalDamage = dummyTotal,
+				Actors = selfOnly.Select((ActorRow a) => SavedActor.FromActorRow(a, 16)).ToList(),
+				Chart = chart
+			}
+		};
+		DateTimeOffset endedUtc = DateTimeOffset.UtcNow;
+		SavedSessionRecord rec = new SavedSessionRecord
+		{
+			Id = Guid.NewGuid().ToString("N"),
+			StartedUtc = endedUtc.AddMilliseconds(-durMs),
+			EndedUtc = endedUtc,
+			DurationMs = durMs,
+			MapId = 0u,
+			MapName = title,
+			SelfName = selfName,
+			SelfRace = selfRace,
+			FightCount = 1,
+			PvpFightCount = 0,
+			PveFightCount = 1,
+			TotalDamage = dummyTotal,
+			PlayerNames = string.IsNullOrWhiteSpace(selfName) ? new List<string>() : new List<string> { selfName },
+			Actors = savedActors,
+			Fights = savedFights,
+			Chart = chart
+		};
+		Volatile.Write(ref _lastDummyRecord, rec);
 	}
 
 	private byte ResolveEncounterTargetHp(Encounter? enc)

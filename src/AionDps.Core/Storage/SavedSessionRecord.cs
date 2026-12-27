@@ -97,6 +97,21 @@ public sealed class SavedSessionRecord
 		return a.IsSelf || a.InParty || a.InAlliance;
 	}
 
+	public (int All, int Pvp, int Pve) GetDisplayFightCounts()
+	{
+		if (Fights != null && Fights.Count > 0 && Fights.Any((SavedFight f) => f.BattleIndex > 0))
+		{
+			int all = Fights.Select((SavedFight f) => (f.BattleIndex > 0) ? f.BattleIndex : 1).Distinct().Count();
+			int pvp = Fights.Where((SavedFight f) => f.IsPvp).Select((SavedFight f) => (f.BattleIndex > 0) ? f.BattleIndex : 1).Distinct().Count();
+			int pve = Fights.Where((SavedFight f) => !f.IsPvp).Select((SavedFight f) => (f.BattleIndex > 0) ? f.BattleIndex : 1).Distinct().Count();
+			return (all, pvp, pve);
+		}
+		int rawAll = Math.Max(FightCount, Fights?.Count ?? 0);
+		int rawPvp = Math.Max(PvpFightCount, Fights?.Count((SavedFight f) => f.IsPvp) ?? 0);
+		int rawPve = Math.Max(PveFightCount, Fights?.Count((SavedFight f) => !f.IsPvp) ?? 0);
+		return (rawAll, rawPvp, rawPve);
+	}
+
 	public (int Friendly, int Enemy) GetTeamKills()
 	{
 		if (IsDuel && (DuelWins > 0 || DuelLosses > 0))
@@ -1618,7 +1633,11 @@ public sealed class SavedSessionSummary
 
 	public long ApGained { get; set; }
 
+	public long GpGained { get; set; }
+
 	public bool OutcomeChecked { get; set; }
+
+	public bool GpOutcomeChecked { get; set; }
 
 	public int PlayerCount { get; set; }
 
@@ -1654,7 +1673,9 @@ public sealed class SavedSessionSummary
 			Outcome = r.GetEffectiveOutcome(),
 			OutcomeManual = r.OutcomeManual,
 			ApGained = r.ApGained,
+			GpGained = r.GpGained,
 			OutcomeChecked = true,
+			GpOutcomeChecked = true,
 			PlayerCount = r.PlayerNames.Count,
 			PlayerNames = new List<string>(r.PlayerNames),
 			FightTitles = r.Fights.Select((SavedFight f) => f.Title).Where((string t) => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase).Take(60).ToList()
