@@ -163,6 +163,20 @@ public sealed class MeterSnapshot
 	public long DummyElapsedMs;
 
 	public bool DummyActive => DummyState != 0;
+
+	public uint ActiveBossTemplateId;
+
+	public bool ShowBossTimers;
+
+	public bool HasBossEnrage;
+
+	public long BossEnrageTotalMs;
+
+	public long BossEnrageRemainingMs;
+
+	public long BossKillingInMs = -1L;
+
+	public double BossGroupDps;
 }
 
 public sealed record BattleSummary(int Index, long DurationMs, long TotalDamage, bool IsPvp, bool IsLive, string BossName = "");

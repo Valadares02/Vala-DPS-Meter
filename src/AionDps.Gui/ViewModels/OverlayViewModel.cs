@@ -980,6 +980,65 @@ public sealed class OverlayViewModel : Notifier
 	private static readonly SolidColorBrush DummyArmedBrush = MakeFrozenBrush(Color.FromRgb(251, 191, 36));
 	private static readonly SolidColorBrush DummyRunningBrush = MakeFrozenBrush(Color.FromRgb(56, 189, 248));
 	private static readonly SolidColorBrush DummyFinishedBrush = MakeFrozenBrush(Color.FromRgb(74, 222, 128));
+	private static readonly SolidColorBrush BossTimerNormalBrush = MakeFrozenBrush(Color.FromRgb(248, 250, 252));
+	private static readonly SolidColorBrush BossTimerFaintBrush = MakeFrozenBrush(Color.FromRgb(148, 163, 184));
+	private static readonly SolidColorBrush BossTimerWarnBrush = MakeFrozenBrush(Color.FromRgb(251, 191, 36));
+	private static readonly SolidColorBrush BossTimerDangerBrush = MakeFrozenBrush(Color.FromRgb(248, 113, 113));
+	private static readonly SolidColorBrush BossTimerGoodBrush = MakeFrozenBrush(Color.FromRgb(74, 222, 128));
+	private static readonly SolidColorBrush BossTimerBehindBrush = MakeFrozenBrush(Color.FromRgb(251, 146, 60));
+
+	private bool _isTransparentMode;
+
+	public void SetTransparentMode(bool on)
+	{
+		if (_isTransparentMode != on)
+		{
+			_isTransparentMode = on;
+			Raise("ShowNormalBossTimers");
+		}
+	}
+
+	private static string FormatBossTime(long ms)
+	{
+		long sec = Math.Max(0L, (ms + 500L) / 1000L);
+		return (sec >= 3600L)
+			? $"{sec / 3600L}:{(sec % 3600L) / 60L:00}:{sec % 60L:00}"
+			: $"{sec / 60L}:{sec % 60L:00}";
+	}
+
+	public bool ShowBossTimers => Last.ShowBossTimers;
+
+	public bool ShowNormalBossTimers => Last.ShowBossTimers && !_isTransparentMode;
+
+	public string BossEnrageText => !Last.HasBossEnrage
+		? "—"
+		: ((Last.BossEnrageRemainingMs <= 0L) ? "ENRAGED" : FormatBossTime(Last.BossEnrageRemainingMs));
+
+	public Brush BossEnrageBrush => !Last.HasBossEnrage
+		? BossTimerFaintBrush
+		: ((Last.BossEnrageRemainingMs <= 30_000L) ? BossTimerDangerBrush : ((Last.BossEnrageRemainingMs <= 120_000L) ? BossTimerWarnBrush : BossTimerNormalBrush));
+
+	public string BossKillingInText => (Last.BossKillingInMs < 0L) ? "—" : FormatBossTime(Last.BossKillingInMs);
+
+	public Brush BossKillingInBrush
+	{
+		get
+		{
+			if (Last.BossKillingInMs < 0L)
+			{
+				return BossTimerFaintBrush;
+			}
+			if (Last.HasBossEnrage)
+			{
+				return (Last.BossEnrageRemainingMs > 0L && Last.BossKillingInMs < Last.BossEnrageRemainingMs) ? BossTimerGoodBrush : BossTimerBehindBrush;
+			}
+			return BossTimerGoodBrush;
+		}
+	}
+
+	public string BossTimerTooltip =>
+		(Last.HasBossEnrage ? $"Enrage timer: {FormatBossTime(Last.BossEnrageTotalMs)}" : "No timed enrage")
+		+ ((Last.BossGroupDps >= 1.0) ? $" · Group DPS: {Fmt(Last.BossGroupDps)}/s" : "");
 
 	public bool IsDummyMode => Last.DummyActive;
 
@@ -1097,6 +1156,13 @@ public sealed class OverlayViewModel : Notifier
 		Raise("TargetHpFrac");
 		Raise("HasTargetHpFill");
 		Raise("TargetHpTooltip");
+		Raise("ShowBossTimers");
+		Raise("ShowNormalBossTimers");
+		Raise("BossEnrageText");
+		Raise("BossEnrageBrush");
+		Raise("BossKillingInText");
+		Raise("BossKillingInBrush");
+		Raise("BossTimerTooltip");
 		Raise("DummyStatusText");
 		Raise("DummyStatusBrush");
 		Raise("EmptyText");

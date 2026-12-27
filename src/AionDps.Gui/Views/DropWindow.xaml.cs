@@ -77,7 +77,7 @@ public partial class DropWindow : Window, IComponentConnector
 		_scale = scale;
 		_reset = reset;
 		Root.Background = panelBrush;
-		Width = 410.0 * scale;
+		Width = 440.0 * scale;
 		if (Math.Abs(scale - 1.0) > 0.001)
 		{
 			FrameworkElement[] array = new FrameworkElement[3] { Root, GradesBody, DetailBody };
@@ -196,8 +196,8 @@ public partial class DropWindow : Window, IComponentConnector
 			{
 				Content = item,
 				Style = (Style)FindResource("Chrome"),
-				FontSize = 10.0,
-				Height = 27.0,
+				FontSize = 12.5,
+				Height = 31.0,
 				Padding = new Thickness(0.0, 0.0, 0.0, 5.0),
 				Margin = new Thickness(0.0, 0.0, 18.0, 0.0),
 				ToolTip = item2
@@ -246,7 +246,7 @@ public partial class DropWindow : Window, IComponentConnector
 				Margin = new Thickness(0.0, 0.0, 9.0, 0.0),
 				VerticalAlignment = VerticalAlignment.Center
 			});
-			stackPanel.Children.Add(Label(item, 11.0));
+			stackPanel.Children.Add(Label(item, 13.0));
 			CheckBox check = new CheckBox
 			{
 				Content = stackPanel,
@@ -491,16 +491,16 @@ public partial class DropWindow : Window, IComponentConnector
 			grid.ColumnDefinitions.Add(new ColumnDefinition());
 			grid.ColumnDefinitions.Add(new ColumnDefinition
 			{
-				Width = new GridLength(38.0)
+				Width = new GridLength(44.0)
 			});
 			grid.ColumnDefinitions.Add(new ColumnDefinition
 			{
 				Width = new GridLength(16.0)
 			});
 		}
-		Border element = ItemImage(row, _gridView ? 44 : 32);
+		Border element = ItemImage(row, _gridView ? 46 : 34);
 		grid.Children.Add(element);
-		TextBlock textBlock = Label(Num.Exact(count), _gridView ? 12 : 14, "FgDim", number: true);
+		TextBlock textBlock = Label(Num.Exact(count), _gridView ? 13 : 16, "FgDim", number: true);
 		textBlock.HorizontalAlignment = HorizontalAlignment.Right;
 		if (_gridView)
 		{
@@ -511,14 +511,14 @@ public partial class DropWindow : Window, IComponentConnector
 		}
 		else
 		{
-			TextBlock textBlock2 = Label(row.Name, 11.0);
+			TextBlock textBlock2 = Label(row.Name, 13.5);
 			textBlock2.Foreground = foreground;
 			textBlock2.TextTrimming = TextTrimming.CharacterEllipsis;
 			textBlock2.Margin = new Thickness(10.0, 0.0, 5.0, 0.0);
 			Grid.SetColumn(textBlock2, 1);
 			grid.Children.Add(textBlock2);
 			Grid.SetColumn(textBlock, 2);
-			TextBlock textBlock3 = Label(UiMessages.Get("LootDetailsArrow"), 12.0, "FgFaint");
+			TextBlock textBlock3 = Label(UiMessages.Get("LootDetailsArrow"), 14.0, "FgFaint");
 			textBlock3.HorizontalAlignment = HorizontalAlignment.Right;
 			Grid.SetColumn(textBlock3, 3);
 			grid.Children.Add(textBlock3);
@@ -529,14 +529,14 @@ public partial class DropWindow : Window, IComponentConnector
 			Content = grid,
 			Tag = row.TemplateId,
 			Style = (Style)FindResource("Chrome"),
-			Height = (_gridView ? 48 : 45),
+			Height = (_gridView ? 50 : 48),
 			Padding = new Thickness(_gridView ? 2 : 8, 0.0, _gridView ? 2 : 8, 0.0),
 			HorizontalContentAlignment = HorizontalAlignment.Stretch,
 			ToolTip = row.Name
 		};
 		if (_gridView)
 		{
-			button.Width = 48.0;
+			button.Width = 50.0;
 			button.Margin = new Thickness(3.0);
 		}
 		AutomationProperties.SetName((DependencyObject)(object)button, UiMessages.Format("0X1", row.Name, count));
@@ -569,7 +569,7 @@ public partial class DropWindow : Window, IComponentConnector
 			{
 				Source = imageSource,
 				Stretch = Stretch.Uniform
-			}) : ((FrameworkElement)Label(Initials(row.Name), 12.0)))
+			}) : ((FrameworkElement)Label(Initials(row.Name), 13.0)))
 		};
 	}
 
@@ -606,15 +606,15 @@ public partial class DropWindow : Window, IComponentConnector
 		border.Margin = new Thickness(0.0, 0.0, 10.0, 0.0);
 		dockPanel.Children.Add(border);
 		StackPanel stackPanel = new StackPanel();
-		TextBlock textBlock = Label(row.Name, 12.0);
+		TextBlock textBlock = Label(row.Name, 14.0);
 		textBlock.Foreground = GradeBrush(row.Quality);
 		textBlock.FontWeight = FontWeights.SemiBold;
 		textBlock.TextWrapping = TextWrapping.Wrap;
 		stackPanel.Children.Add(textBlock);
-		stackPanel.Children.Add(Label(Grades.Single(((int Bit, string Label, string Brush) x) => x.Bit == FilterBit(row.Quality)).Label, 10.0, "FgFaint"));
+		stackPanel.Children.Add(Label(Grades.Single(((int Bit, string Label, string Brush) x) => x.Bit == FilterBit(row.Quality)).Label, 12.0, "FgFaint"));
 		dockPanel.Children.Add(stackPanel);
 		DetailContent.Children.Add(dockPanel);
-		TextBlock textBlock2 = Label(UiMessages.Get("LootCollectedBy"), 9.0, "FgFaint");
+		TextBlock textBlock2 = Label(UiMessages.Get("LootCollectedBy"), 11.5, "FgFaint");
 		textBlock2.Margin = new Thickness(0.0, 15.0, 0.0, 7.0);
 		DetailContent.Children.Add(textBlock2);
 		foreach (LootLooter looter in looters)
@@ -623,7 +623,7 @@ public partial class DropWindow : Window, IComponentConnector
 			{
 				Margin = new Thickness(0.0, 5.0, 0.0, 5.0)
 			};
-			TextBlock element = Label(Num.Exact(looter.Count), 12.0, "FgDim", number: true);
+			TextBlock element = Label(Num.Exact(looter.Count), 14.0, "FgDim", number: true);
 			DockPanel.SetDock(element, Dock.Right);
 			dockPanel2.Children.Add(element);
 			Image image = new Image
@@ -638,7 +638,7 @@ public partial class DropWindow : Window, IComponentConnector
 			RenderOptions.SetBitmapScalingMode((DependencyObject)(object)image, BitmapScalingMode.HighQuality);
 			AutomationProperties.SetName((DependencyObject)(object)image, image.ToolTip.ToString());
 			dockPanel2.Children.Add(image);
-			dockPanel2.Children.Add(Label(looter.Name, 11.0));
+			dockPanel2.Children.Add(Label(looter.Name, 13.0));
 			DetailContent.Children.Add(dockPanel2);
 		}
 		Border border2 = new Border
@@ -653,12 +653,12 @@ public partial class DropWindow : Window, IComponentConnector
 		{
 			Margin = new Thickness(0.0, 0.0, 0.0, 8.0)
 		};
-		TextBlock element2 = Label(Num.Exact(count), 14.0, "Fg", number: true);
+		TextBlock element2 = Label(Num.Exact(count), 16.0, "Fg", number: true);
 		DockPanel.SetDock(element2, Dock.Right);
 		dockPanel3.Children.Add(element2);
-		dockPanel3.Children.Add(Label(UiMessages.Get("LootTotalCollected"), 10.0, "FgFaint"));
+		dockPanel3.Children.Add(Label(UiMessages.Get("LootTotalCollected"), 12.0, "FgFaint"));
 		DetailContent.Children.Add(dockPanel3);
-		TextBlock textBlock3 = Label(UiMessages.Get("LootRollResults"), 9.0, "FgFaint");
+		TextBlock textBlock3 = Label(UiMessages.Get("LootRollResults"), 11.5, "FgFaint");
 		textBlock3.Margin = new Thickness(0.0, 8.0, 0.0, 8.0);
 		DetailContent.Children.Add(textBlock3);
 		if (row.Rolls.Count > 0)
@@ -667,7 +667,7 @@ public partial class DropWindow : Window, IComponentConnector
 		}
 		else
 		{
-			DetailContent.Children.Add(Label(UiMessages.Get("LootNoRoll"), 10.0, "FgFaint"));
+			DetailContent.Children.Add(Label(UiMessages.Get("LootNoRoll"), 12.0, "FgFaint"));
 		}
 		DetailScroll.ScrollToVerticalOffset(verticalOffset);
 	}
@@ -717,7 +717,7 @@ public partial class DropWindow : Window, IComponentConnector
 			ShowInTaskbar = false,
 			Topmost = true,
 			SizeToContent = SizeToContent.Height,
-			Width = 330.0 * _scale,
+			Width = 360.0 * _scale,
 			ResizeMode = ResizeMode.NoResize,
 			WindowStartupLocation = WindowStartupLocation.CenterOwner
 		};
@@ -729,8 +729,8 @@ public partial class DropWindow : Window, IComponentConnector
 		{
 			stackPanel.LayoutTransform = new ScaleTransform(_scale, _scale);
 		}
-		stackPanel.Children.Add(Label(UiMessages.Get("LootResetTitle"), 14.0, "Parchment"));
-		TextBlock textBlock = Label(UiMessages.Get("LootResetCopy"), 11.0, "FgDim");
+		stackPanel.Children.Add(Label(UiMessages.Get("LootResetTitle"), 16.0, "Parchment"));
+		TextBlock textBlock = Label(UiMessages.Get("LootResetCopy"), 13.0, "FgDim");
 		textBlock.TextWrapping = TextWrapping.Wrap;
 		textBlock.Margin = new Thickness(0.0, 12.0, 0.0, 20.0);
 		stackPanel.Children.Add(textBlock);
@@ -745,12 +745,14 @@ public partial class DropWindow : Window, IComponentConnector
 			IsCancel = true,
 			IsDefault = true,
 			Style = (Style)FindResource("Chrome"),
+			FontSize = 12.5,
 			Padding = new Thickness(12.0, 8.0, 12.0, 8.0)
 		};
 		Button button = new Button
 		{
 			Content = UiMessages.Get("LootResetCounters"),
 			Style = (Style)FindResource("ChipBtn"),
+			FontSize = 12.5,
 			Padding = new Thickness(12.0, 8.0, 12.0, 8.0)
 		};
 		cancel.Click += (object _, RoutedEventArgs _) =>
@@ -876,7 +878,7 @@ public partial class DropWindow : Window, IComponentConnector
 			stackPanel3.Children.Add(new TextBlock
 			{
 				Text = ((roll.Mob.Length > 0) ? UiMessages.Format("Roll01", roll.Mob, roll.Time) : UiMessages.Format("Roll02", roll.Time)),
-				FontSize = 10.5,
+				FontSize = 12.5,
 				Foreground = foreground,
 				Margin = new Thickness(0.0, 0.0, 0.0, 3.0),
 				TextWrapping = TextWrapping.Wrap
@@ -884,7 +886,7 @@ public partial class DropWindow : Window, IComponentConnector
 			Grid grid = new Grid();
 			grid.ColumnDefinitions.Add(new ColumnDefinition
 			{
-				Width = new GridLength(30.0)
+				Width = new GridLength(36.0)
 			});
 			grid.ColumnDefinitions.Add(new ColumnDefinition());
 			grid.ColumnDefinitions.Add(new ColumnDefinition
@@ -911,7 +913,7 @@ public partial class DropWindow : Window, IComponentConnector
 				{
 					Text = (entry.Passed ? UiMessages.Get("RollPassed") : entry.Value.ToString(CultureInfo.InvariantCulture)),
 					FontFamily = fontFamily,
-					FontSize = 11.0,
+					FontSize = 13.0,
 					Foreground = foreground2,
 					TextAlignment = TextAlignment.Right,
 					Margin = new Thickness(0.0, 1.0, 8.0, 1.0)
@@ -919,7 +921,7 @@ public partial class DropWindow : Window, IComponentConnector
 				TextBlock element2 = new TextBlock
 				{
 					Text = entry.Name,
-					FontSize = 11.5,
+					FontSize = 13.5,
 					Foreground = foreground2,
 					TextTrimming = TextTrimming.CharacterEllipsis,
 					FontWeight = ((entry.IsMe || entry.IsWinner) ? FontWeights.SemiBold : FontWeights.Normal),
@@ -927,7 +929,7 @@ public partial class DropWindow : Window, IComponentConnector
 				};
 				TextBlock textBlock = new TextBlock
 				{
-					FontSize = 10.5,
+					FontSize = 12.5,
 					VerticalAlignment = VerticalAlignment.Center,
 					Margin = new Thickness(0.0, 1.0, 0.0, 1.0)
 				};
@@ -958,7 +960,7 @@ public partial class DropWindow : Window, IComponentConnector
 				stackPanel3.Children.Add(new TextBlock
 				{
 					Text = UiMessages.Get("EveryonePassed"),
-					FontSize = 10.5,
+					FontSize = 12.5,
 					Foreground = foreground,
 					Margin = new Thickness(0.0, 3.0, 0.0, 0.0)
 				});
@@ -968,7 +970,7 @@ public partial class DropWindow : Window, IComponentConnector
 				stackPanel3.Children.Add(new TextBlock
 				{
 					Text = UiMessages.Get("Rolling"),
-					FontSize = 10.5,
+					FontSize = 12.5,
 					Foreground = foreground,
 					Margin = new Thickness(0.0, 3.0, 0.0, 0.0)
 				});
@@ -991,7 +993,7 @@ public partial class DropWindow : Window, IComponentConnector
 			for (int i = 0; i < 3; i++)
 			{
 				LootRollRow lootRollRow = row.Rolls[i];
-				num2 += (double)(((i > 0) ? 11 : 0) + 17 + 17 * lootRollRow.Entries.Count + ((lootRollRow.AllPassed || !lootRollRow.Done) ? 16 : 0));
+				num2 += (double)(((i > 0) ? 11 : 0) + 20 + 20 * lootRollRow.Entries.Count + ((lootRollRow.AllPassed || !lootRollRow.Done) ? 19 : 0));
 			}
 			scroll.MaxHeight = num2;
 		}

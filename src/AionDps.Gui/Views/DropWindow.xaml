@@ -31,21 +31,21 @@
         </StackPanel>
       </DataTemplate>
       <Style x:Key="LootNumber" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Num}">
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="18" />
       </Style>
       <Style x:Key="LootRate" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Num}">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{DynamicResource FgFaint}" />
       </Style>
       <Style x:Key="LootLabel" TargetType="{x:Type TextBlock}">
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{DynamicResource FgDim}" />
       </Style>
       <Style x:Key="LootCheck" TargetType="{x:Type CheckBox}">
         <Setter Property="Foreground" Value="{DynamicResource Fg}" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FrameworkElement.FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="FrameworkElement.Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -77,35 +77,35 @@
   <Border Name="Root" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="1" CornerRadius="{StaticResource PanelRadius}" TextElement.Foreground="{DynamicResource Fg}" TextElement.FontFamily="{DynamicResource UiFont}">
     <ScrollViewer Name="WindowScroll" Style="{StaticResource MeterScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel>
-        <DockPanel Height="38" Margin="15,0,8,0" Background="#00FFFFFF" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+        <DockPanel Height="42" Margin="15,0,8,0" Background="#00FFFFFF" MouseLeftButtonDown="Header_MouseLeftButtonDown">
           <Button DockPanel.Dock="Right" Width="28" Height="28" VerticalAlignment="Center" Style="{StaticResource Chrome}" Content="{res:Text Symbol98}" AutomationProperties.Name="{res:Text Close}" ToolTip="{res:Text Close}" Click="Close_Click" />
-          <TextBlock FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Parchment}" VerticalAlignment="Center" Text="{res:Text LootHeading}" />
+          <TextBlock FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Parchment}" VerticalAlignment="Center" Text="{res:Text LootHeading}" />
         </DockPanel>
         <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HeaderLine}" Margin="15,0" Padding="0,0,0,9">
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
               <Path Data="M6,0 A6,6 0 1 1 5.99,0 Z M6,2 L6,6 L9,8" Width="12" Height="12" Stroke="{DynamicResource FgFaint}" StrokeThickness="1" Margin="0,0,6,0" VerticalAlignment="Center" />
-              <TextBlock Name="ElapsedText" Style="{StaticResource Num}" FontSize="12" Foreground="{DynamicResource FgDim}" ToolTip="{res:Text LootElapsedLabel}" />
+              <TextBlock Name="ElapsedText" Style="{StaticResource Num}" FontSize="14" Foreground="{DynamicResource FgDim}" ToolTip="{res:Text LootElapsedLabel}" />
             </StackPanel>
-            <TextBlock Name="SinceText" FontSize="10" Foreground="{DynamicResource FgFaint}" />
+            <TextBlock Name="SinceText" FontSize="12" Foreground="{DynamicResource FgFaint}" />
           </DockPanel>
         </Border>
         <Grid Margin="15,0,15,8">
           <Grid.ColumnDefinitions>
             <ColumnDefinition />
-            <ColumnDefinition Width="112" />
-            <ColumnDefinition Width="90" />
+            <ColumnDefinition Width="122" />
+            <ColumnDefinition Width="98" />
           </Grid.ColumnDefinitions>
           <Grid.RowDefinitions>
-            <RowDefinition Height="26" />
-            <RowDefinition Height="27" />
-            <RowDefinition Height="27" />
-            <RowDefinition Height="27" />
-            <RowDefinition Height="27" />
+            <RowDefinition Height="28" />
+            <RowDefinition Height="30" />
+            <RowDefinition Height="30" />
+            <RowDefinition Height="30" />
+            <RowDefinition Height="30" />
             <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
-          <TextBlock Grid.Column="1" Style="{StaticResource LootRate}" FontSize="9" Text="{res:Text LootGained}" />
-          <TextBlock Grid.Column="2" Style="{StaticResource LootRate}" FontSize="9" Text="{res:Text LootPerHour}" />
+          <TextBlock Grid.Column="1" Style="{StaticResource LootRate}" FontSize="11" Text="{res:Text LootGained}" />
+          <TextBlock Grid.Column="2" Style="{StaticResource LootRate}" FontSize="11" Text="{res:Text LootPerHour}" />
           <TextBlock Grid.Row="1" Style="{StaticResource LootLabel}" Text="{res:Text Kinah}" />
           <TextBlock Name="KinahText" Grid.Row="1" Grid.Column="1" Style="{StaticResource LootNumber}" Foreground="{DynamicResource Parchment}" />
           <TextBlock Name="KinahRate" Grid.Row="1" Grid.Column="2" Style="{StaticResource LootRate}" />
@@ -118,11 +118,11 @@
           <TextBlock Grid.Row="4" Style="{StaticResource LootLabel}" Text="{res:Text MobsKilled}" />
           <TextBlock Name="MobsText" Grid.Row="4" Grid.Column="1" Style="{StaticResource LootNumber}" />
           <TextBlock Name="MobsRate" Grid.Row="4" Grid.Column="2" Style="{StaticResource LootRate}" />
-          <TextBlock Name="ApLostText" Grid.Row="5" Grid.ColumnSpan="3" Style="{StaticResource Num}" FontSize="10" Foreground="{DynamicResource Salmon}" Margin="0,4,0,0" Visibility="Collapsed" />
+          <TextBlock Name="ApLostText" Grid.Row="5" Grid.ColumnSpan="3" Style="{StaticResource Num}" FontSize="12" Foreground="{DynamicResource Salmon}" Margin="0,4,0,0" Visibility="Collapsed" />
         </Grid>
         <StackPanel Name="ItemsPanel">
           <Border Height="1" Background="{DynamicResource HeaderLine}" />
-          <DockPanel Height="35" Margin="15,0,8,0">
+          <DockPanel Height="38" Margin="15,0,8,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
               <Button Name="ListViewButton" Width="28" Height="28" Style="{StaticResource Chrome}" ToolTip="{res:Text LootListView}" AutomationProperties.Name="{res:Text LootListView}" Click="ListView_Click">
                 <Path Data="M0,1 L2,1 M5,1 L14,1 M0,6 L2,6 M5,6 L14,6 M0,11 L2,11 M5,11 L14,11" StrokeThickness="1" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
@@ -133,21 +133,21 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <Path Data="{StaticResource LootBagIcon}" Width="12" Height="14" Stroke="{DynamicResource FgFaint}" StrokeThickness="1" Margin="0,0,7,0" />
-              <TextBlock FontSize="12" FontWeight="SemiBold" Text="{res:Text LootItemsHeading}" />
-              <TextBlock Name="TypeCount" Margin="8,0,0,0" FontSize="10" Foreground="{DynamicResource FgFaint}" VerticalAlignment="Center" />
+              <TextBlock FontSize="14" FontWeight="SemiBold" Text="{res:Text LootItemsHeading}" />
+              <TextBlock Name="TypeCount" Margin="8,0,0,0" FontSize="12" Foreground="{DynamicResource FgFaint}" VerticalAlignment="Center" />
             </StackPanel>
           </DockPanel>
           <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HeaderLine}" Margin="15,0">
             <StackPanel Name="ScopeRow" Orientation="Horizontal" />
           </Border>
           <DockPanel Margin="15,10,15,0">
-            <Button Name="GradeButton" DockPanel.Dock="Right" Style="{StaticResource Chrome}" ContentTemplate="{StaticResource LootDropdownContent}" Height="28" FontSize="10" Margin="8,0,0,0" AutomationProperties.Name="{res:Text LootGrades}" Click="Grades_Click" />
-            <Border BorderBrush="{DynamicResource HeaderLine}" BorderThickness="1" Background="#00FFFFFF" CornerRadius="2" Height="28" Padding="7,0">
+            <Button Name="GradeButton" DockPanel.Dock="Right" Style="{StaticResource Chrome}" ContentTemplate="{StaticResource LootDropdownContent}" Height="32" FontSize="12" Margin="8,0,0,0" AutomationProperties.Name="{res:Text LootGrades}" Click="Grades_Click" />
+            <Border BorderBrush="{DynamicResource HeaderLine}" BorderThickness="1" Background="#00FFFFFF" CornerRadius="2" Height="32" Padding="7,0">
               <DockPanel>
                 <Path Data="{StaticResource LootSearchIcon}" Width="13" Height="13" Stroke="{DynamicResource FgFaint}" StrokeThickness="1" Margin="0,0,7,0" VerticalAlignment="Center" IsHitTestVisible="False" />
                 <Grid>
-                  <TextBox Name="SearchBox" Background="#00FFFFFF" Foreground="{DynamicResource Fg}" CaretBrush="{DynamicResource Accent}" BorderThickness="0" FontSize="10" VerticalContentAlignment="Center" AutomationProperties.Name="{res:Text LootSearch}" TextChanged="Search_Changed" />
-                  <TextBlock FontSize="10" Foreground="{DynamicResource FgFaint}" VerticalAlignment="Center" IsHitTestVisible="False" Text="{res:Text LootSearch}">
+                  <TextBox Name="SearchBox" Background="#00FFFFFF" Foreground="{DynamicResource Fg}" CaretBrush="{DynamicResource Accent}" BorderThickness="0" FontSize="12" VerticalContentAlignment="Center" AutomationProperties.Name="{res:Text LootSearch}" TextChanged="Search_Changed" />
+                  <TextBlock FontSize="12" Foreground="{DynamicResource FgFaint}" VerticalAlignment="Center" IsHitTestVisible="False" Text="{res:Text LootSearch}">
                     <FrameworkElement.Style>
                       <Style TargetType="{x:Type TextBlock}">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -163,54 +163,54 @@
               </DockPanel>
             </Border>
           </DockPanel>
-          <DockPanel Height="25" Margin="15,0">
-            <TextBlock DockPanel.Dock="Right" FontSize="9" Width="32" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource FgFaint}" Text="{res:Text LootQuantity}" />
-            <Button Name="SortButton" DockPanel.Dock="Right" Style="{StaticResource Chrome}" ContentTemplate="{StaticResource LootDropdownContent}" FontSize="9" Foreground="{DynamicResource FgFaint}" AutomationProperties.Name="{res:Text LootSort}" Click="Sort_Click" />
-            <TextBlock FontSize="9" VerticalAlignment="Center" Foreground="{DynamicResource FgFaint}" Text="{res:Text LootItem}" />
+          <DockPanel Height="28" Margin="15,0">
+            <TextBlock DockPanel.Dock="Right" FontSize="11.5" Width="38" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource FgFaint}" Text="{res:Text LootQuantity}" />
+            <Button Name="SortButton" DockPanel.Dock="Right" Style="{StaticResource Chrome}" ContentTemplate="{StaticResource LootDropdownContent}" FontSize="11.5" Foreground="{DynamicResource FgFaint}" AutomationProperties.Name="{res:Text LootSort}" Click="Sort_Click" />
+            <TextBlock FontSize="11.5" VerticalAlignment="Center" Foreground="{DynamicResource FgFaint}" Text="{res:Text LootItem}" />
           </DockPanel>
-          <ScrollViewer Name="ItemScroll" Style="{StaticResource MeterScrollViewer}" MaxHeight="180" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="7,0">
+          <ScrollViewer Name="ItemScroll" Style="{StaticResource MeterScrollViewer}" MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="7,0">
             <Grid>
               <StackPanel Name="ItemList" />
               <WrapPanel Name="ItemGrid" Visibility="Collapsed" />
-              <TextBlock Name="EmptyText" FontSize="11" Foreground="{DynamicResource FgDim}" TextAlignment="Center" Padding="0,32" Visibility="Collapsed" Text="{res:Text NoLootYet}" />
+              <TextBlock Name="EmptyText" FontSize="13" Foreground="{DynamicResource FgDim}" TextAlignment="Center" Padding="0,32" Visibility="Collapsed" Text="{res:Text NoLootYet}" />
             </Grid>
           </ScrollViewer>
           <DockPanel Margin="15,8,15,10">
-            <TextBlock Name="ScopeSummary" DockPanel.Dock="Right" FontSize="9" Foreground="{DynamicResource FgFaint}" />
-            <TextBlock Name="ItemsNote" FontSize="9" Foreground="{DynamicResource FgFaint}" />
+            <TextBlock Name="ScopeSummary" DockPanel.Dock="Right" FontSize="11.5" Foreground="{DynamicResource FgFaint}" />
+            <TextBlock Name="ItemsNote" FontSize="11.5" Foreground="{DynamicResource FgFaint}" />
           </DockPanel>
         </StackPanel>
         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HeaderLine}" Padding="10,4">
-          <DockPanel Height="30">
-            <Button Name="ResetButton" DockPanel.Dock="Right" Style="{StaticResource Chrome}" ContentTemplate="{StaticResource LootResetButtonContent}" FontSize="10" Padding="6,0" Content="{res:Text Reset}" ToolTip="{res:Text StartCountingFromZero}" Click="Reset_Click" />
-            <TextBlock Name="CharacterText" DockPanel.Dock="Right" Foreground="{DynamicResource FgFaint}" FontSize="10" Margin="0,0,10,0" VerticalAlignment="Center" />
-            <Button Name="ItemsBtn" HorizontalAlignment="Left" Style="{StaticResource Chrome}" ContentTemplate="{StaticResource LootBagButtonContent}" FontSize="10" Padding="6,0" Click="Items_Click" />
+          <DockPanel Height="34">
+            <Button Name="ResetButton" DockPanel.Dock="Right" Style="{StaticResource Chrome}" ContentTemplate="{StaticResource LootResetButtonContent}" FontSize="12" Padding="6,0" Content="{res:Text Reset}" ToolTip="{res:Text StartCountingFromZero}" Click="Reset_Click" />
+            <TextBlock Name="CharacterText" DockPanel.Dock="Right" Foreground="{DynamicResource FgFaint}" FontSize="12" Margin="0,0,10,0" VerticalAlignment="Center" />
+            <Button Name="ItemsBtn" HorizontalAlignment="Left" Style="{StaticResource Chrome}" ContentTemplate="{StaticResource LootBagButtonContent}" FontSize="12" Padding="6,0" Click="Items_Click" />
           </DockPanel>
         </Border>
         <Popup Name="GradesPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" HorizontalOffset="-100" VerticalOffset="5" PlacementTarget="{Binding ElementName=GradeButton}">
-          <Border Name="GradesBody" Width="206" Background="{DynamicResource MenuBg}" BorderBrush="{DynamicResource MenuEdge}" BorderThickness="1" CornerRadius="3" Padding="10" TextElement.Foreground="{DynamicResource Fg}" TextElement.FontFamily="{DynamicResource UiFont}">
+          <Border Name="GradesBody" Width="232" Background="{DynamicResource MenuBg}" BorderBrush="{DynamicResource MenuEdge}" BorderThickness="1" CornerRadius="3" Padding="10" TextElement.Foreground="{DynamicResource Fg}" TextElement.FontFamily="{DynamicResource UiFont}">
             <StackPanel>
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                  <Button Name="GradesAll" Style="{StaticResource Chrome}" FontSize="10" Padding="6,3" Content="{res:Text LootAllGradesAction}" Click="GradesAll_Click" />
-                  <Button Name="GradesNone" Style="{StaticResource Chrome}" FontSize="10" Padding="6,3" Content="{res:Text LootNoGradesAction}" Click="GradesNone_Click" />
+                  <Button Name="GradesAll" Style="{StaticResource Chrome}" FontSize="12" Padding="6,3" Content="{res:Text LootAllGradesAction}" Click="GradesAll_Click" />
+                  <Button Name="GradesNone" Style="{StaticResource Chrome}" FontSize="12" Padding="6,3" Content="{res:Text LootNoGradesAction}" Click="GradesNone_Click" />
                 </StackPanel>
-                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Parchment}" VerticalAlignment="Center" Text="{res:Text LootGrades}" />
+                <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Parchment}" VerticalAlignment="Center" Text="{res:Text LootGrades}" />
               </DockPanel>
-              <TextBlock FontSize="9" Foreground="{DynamicResource FgFaint}" Margin="0,7,0,8" Text="{res:Text LootGradesHint}" />
+              <TextBlock FontSize="11" Foreground="{DynamicResource FgFaint}" Margin="0,7,0,8" Text="{res:Text LootGradesHint}" />
               <StackPanel Name="GradeOptions" />
               <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HeaderLine}" Margin="0,8,0,0" Padding="0,6,0,0">
-                <Button Name="GradesDone" HorizontalAlignment="Right" Style="{StaticResource ChipBtn}" FontSize="10" Padding="12,5" Content="{res:Text LootDone}" Click="GradesDone_Click" />
+                <Button Name="GradesDone" HorizontalAlignment="Right" Style="{StaticResource ChipBtn}" FontSize="12" Padding="12,5" Content="{res:Text LootDone}" Click="GradesDone_Click" />
               </Border>
             </StackPanel>
           </Border>
         </Popup>
         <Popup Name="DetailPopup" Placement="Right" HorizontalOffset="10" StaysOpen="False" AllowsTransparency="True" PlacementTarget="{Binding ElementName=Root}">
-          <Border Name="DetailBody" Width="258" Background="{DynamicResource MenuBg}" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="1" CornerRadius="3" TextElement.Foreground="{DynamicResource Fg}" TextElement.FontFamily="{DynamicResource UiFont}">
+          <Border Name="DetailBody" Width="288" Background="{DynamicResource MenuBg}" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="1" CornerRadius="3" TextElement.Foreground="{DynamicResource Fg}" TextElement.FontFamily="{DynamicResource UiFont}">
             <StackPanel>
-              <DockPanel Height="38" Margin="13,0,6,0">
+              <DockPanel Height="42" Margin="13,0,6,0">
                 <Button DockPanel.Dock="Right" Width="28" Height="28" Style="{StaticResource Chrome}" Content="{res:Text Symbol98}" AutomationProperties.Name="{res:Text Close}" Click="DetailClose_Click" />
-                <TextBlock FontSize="10" Foreground="{DynamicResource FgFaint}" VerticalAlignment="Center" Text="{res:Text LootItemDetails}" />
+                <TextBlock FontSize="12" Foreground="{DynamicResource FgFaint}" VerticalAlignment="Center" Text="{res:Text LootItemDetails}" />
               </DockPanel>
               <Border Height="1" Background="{DynamicResource HeaderLine}" />
               <ScrollViewer Name="DetailScroll" Style="{StaticResource MeterScrollViewer}" MaxHeight="420" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

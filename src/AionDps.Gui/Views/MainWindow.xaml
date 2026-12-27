@@ -65,6 +65,7 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <DockPanel Grid.Row="0">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -131,7 +132,30 @@
                 </Border>
               </StackPanel>
             </DockPanel>
-            <DockPanel Grid.Row="1" Margin="0,1,0,3">
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,1,0,1" Visibility="{Binding ShowBossTimers, Converter={StaticResource BoolHide}}" ToolTip="{Binding BossTimerTooltip}">
+              <TextBlock FontSize="9.5" FontWeight="SemiBold" Foreground="#CBD5E1" Text="Enraged in: ">
+                <TextBlock.Effect>
+                  <DropShadowEffect BlurRadius="3" ShadowDepth="1" Opacity="0.95" Color="#000000" />
+                </TextBlock.Effect>
+              </TextBlock>
+              <TextBlock Style="{StaticResource Num}" FontSize="10" FontWeight="Bold" Foreground="{Binding BossEnrageBrush}" Text="{Binding BossEnrageText}">
+                <TextBlock.Effect>
+                  <DropShadowEffect BlurRadius="3" ShadowDepth="1" Opacity="0.95" Color="#000000" />
+                </TextBlock.Effect>
+              </TextBlock>
+              <TextBlock FontSize="9.5" Foreground="#77FFFFFF" Margin="6,0" Text="|" />
+              <TextBlock FontSize="9.5" FontWeight="SemiBold" Foreground="#CBD5E1" Text="Killing in: ">
+                <TextBlock.Effect>
+                  <DropShadowEffect BlurRadius="3" ShadowDepth="1" Opacity="0.95" Color="#000000" />
+                </TextBlock.Effect>
+              </TextBlock>
+              <TextBlock Style="{StaticResource Num}" FontSize="10" FontWeight="Bold" Foreground="{Binding BossKillingInBrush}" Text="{Binding BossKillingInText}">
+                <TextBlock.Effect>
+                  <DropShadowEffect BlurRadius="3" ShadowDepth="1" Opacity="0.95" Color="#000000" />
+                </TextBlock.Effect>
+              </TextBlock>
+            </StackPanel>
+            <DockPanel Grid.Row="2" Margin="0,1,0,3">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <ToggleButton Name="HudFollowFightBtn" Style="{StaticResource IconToggle}" Width="18" Height="18" IsChecked="{Binding IsFollowing, Mode=OneWay}" ToolTip="{res:Text FollowFightTooltip}" AutomationProperties.Name="{res:Text FollowFightLabel}" Click="FollowFight_Click">
                   <Path Data="M7,1 L7,15 M0,8 L14,8 M3,8 A4,4 0 1 1 11,8A4,4 0 1 1 3,8" Width="11" Height="11" Stretch="Uniform" StrokeThickness="1.2" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
@@ -158,7 +182,7 @@
                 </TextBlock.Effect>
               </TextBlock>
             </DockPanel>
-            <Border Grid.Row="2" Height="2.5" CornerRadius="1.2" Background="#28FFFFFF" ClipToBounds="True" ToolTip="{Binding TargetHpTooltip}">
+            <Border Grid.Row="3" Height="2.5" CornerRadius="1.2" Background="#28FFFFFF" ClipToBounds="True" ToolTip="{Binding TargetHpTooltip}">
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="{Binding TargetHpFrac, Converter={StaticResource FillStar}}" />
@@ -229,46 +253,65 @@
             </Button>
           </Grid>
         </Border>
-        <!-- Training Dummy Mode Control Strip -->
-        <Border Name="DummyBanner"
-                Grid.Row="3"
-                Margin="8,4,8,2"
-                Padding="8,5"
-                CornerRadius="5"
-                Background="#CC0E1520"
-                BorderBrush="{Binding DummyStatusBrush}"
-                BorderThickness="1"
-                Visibility="{Binding IsDummyMode, Converter={StaticResource BoolHide}}">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <DockPanel Grid.Row="0">
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Style="{StaticResource Chrome}" Width="20" Height="19" Padding="0" Margin="0,0,2,0" ToolTip="Restart Training Dummy test" Click="DummyRestart_Click">
-                  <Path Data="M3,5 A4.5,4.5 0 1 1 2.2,9.5 M3,1.5 L3,5 L6.5,5" Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource FgSoft}" StrokeThickness="1.3" />
-                </Button>
-                <Button Style="{StaticResource Chrome}" Width="20" Height="19" Padding="0" ToolTip="Exit Training Dummy mode" Click="DummyStop_Click">
-                  <Path Data="M3,3 L11,11 M11,3 L3,11" Width="9" Height="9" Stretch="Uniform" Stroke="{DynamicResource Salmon}" StrokeThickness="1.4" />
-                </Button>
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Ellipse Width="6" Height="6" Fill="{Binding DummyStatusBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding DummyStatusBrush}" Typography.NumeralAlignment="Tabular" Text="{Binding DummyStatusText}" VerticalAlignment="Center" />
-              </StackPanel>
-            </DockPanel>
-            <Border Grid.Row="1" Height="3" Margin="0,5,0,0" CornerRadius="1.5" Background="#24FFFFFF" ClipToBounds="True">
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="{Binding DummyProgressFrac, Converter={StaticResource FillStar}}" />
-                  <ColumnDefinition Width="{Binding DummyProgressFrac, Converter={StaticResource RestStar}}" />
-                </Grid.ColumnDefinitions>
-                <Border CornerRadius="1.5" Background="{Binding DummyStatusBrush}" />
-              </Grid>
-            </Border>
-          </Grid>
-        </Border>
+        <StackPanel Grid.Row="3">
+          <!-- Boss Enrage / Killing-In Timer Banner (Normal Mode) -->
+          <Border Name="BossTimerBanner"
+                  Margin="10,4,10,0"
+                  Padding="8,3"
+                  CornerRadius="4"
+                  Background="#CC0E1520"
+                  BorderBrush="#2EFFFFFF"
+                  BorderThickness="1"
+                  Visibility="{Binding ShowNormalBossTimers, Converter={StaticResource BoolHide}}"
+                  ToolTip="{Binding BossTimerTooltip}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#CBD5E1" Text="Enraged in: " />
+              <TextBlock Style="{StaticResource Num}" FontSize="11" FontWeight="Bold" Foreground="{Binding BossEnrageBrush}" Text="{Binding BossEnrageText}" />
+              <TextBlock FontSize="10.5" Foreground="#66FFFFFF" Margin="8,0" Text="|" />
+              <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#CBD5E1" Text="Killing in: " />
+              <TextBlock Style="{StaticResource Num}" FontSize="11" FontWeight="Bold" Foreground="{Binding BossKillingInBrush}" Text="{Binding BossKillingInText}" />
+            </StackPanel>
+          </Border>
+          <!-- Training Dummy Mode Control Strip -->
+          <Border Name="DummyBanner"
+                  Margin="8,4,8,2"
+                  Padding="8,5"
+                  CornerRadius="5"
+                  Background="#CC0E1520"
+                  BorderBrush="{Binding DummyStatusBrush}"
+                  BorderThickness="1"
+                  Visibility="{Binding IsDummyMode, Converter={StaticResource BoolHide}}">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <DockPanel Grid.Row="0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button Style="{StaticResource Chrome}" Width="20" Height="19" Padding="0" Margin="0,0,2,0" ToolTip="Restart Training Dummy test" Click="DummyRestart_Click">
+                    <Path Data="M3,5 A4.5,4.5 0 1 1 2.2,9.5 M3,1.5 L3,5 L6.5,5" Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource FgSoft}" StrokeThickness="1.3" />
+                  </Button>
+                  <Button Style="{StaticResource Chrome}" Width="20" Height="19" Padding="0" ToolTip="Exit Training Dummy mode" Click="DummyStop_Click">
+                    <Path Data="M3,3 L11,11 M11,3 L3,11" Width="9" Height="9" Stretch="Uniform" Stroke="{DynamicResource Salmon}" StrokeThickness="1.4" />
+                  </Button>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Ellipse Width="6" Height="6" Fill="{Binding DummyStatusBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                  <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding DummyStatusBrush}" Typography.NumeralAlignment="Tabular" Text="{Binding DummyStatusText}" VerticalAlignment="Center" />
+                </StackPanel>
+              </DockPanel>
+              <Border Grid.Row="1" Height="3" Margin="0,5,0,0" CornerRadius="1.5" Background="#24FFFFFF" ClipToBounds="True">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{Binding DummyProgressFrac, Converter={StaticResource FillStar}}" />
+                    <ColumnDefinition Width="{Binding DummyProgressFrac, Converter={StaticResource RestStar}}" />
+                  </Grid.ColumnDefinitions>
+                  <Border CornerRadius="1.5" Background="{Binding DummyStatusBrush}" />
+                </Grid>
+              </Border>
+            </Grid>
+          </Border>
+        </StackPanel>
         <DockPanel Name="ColumnHeadersBar" Grid.Row="4" Margin="28,4,16,3" LastChildFill="True">
           <TextBlock DockPanel.Dock="Right" Width="40" Style="{StaticResource ColumnLabel}" Cursor="Hand" Text="{res:Text KdColumn}" ToolTip="{res:Text SortByKD}" Visibility="{Binding ShowKd, Converter={StaticResource BoolHide}}" MouseLeftButtonDown="KdHeader_Click" />
           <TextBlock DockPanel.Dock="Right" Width="38" Style="{StaticResource ColumnLabel}" Text="{Binding HitsColumnLabel}" Visibility="{Binding ShowHits, Converter={StaticResource BoolHide}}" />
@@ -315,9 +358,7 @@
                             <TextBlock Style="{StaticResource Num}" LineStackingStrategy="BlockLineHeight" Margin="0,1,0,0" Foreground="{DynamicResource FgShare}" Text="{Binding ShareText}" FontSize="{Binding DataContext.FontShare, RelativeSource={RelativeSource AncestorType=Window}}" LineHeight="{Binding DataContext.ShareLineHeight, RelativeSource={RelativeSource AncestorType=Window}}" Visibility="{Binding DataContext.ShowShare, Converter={StaticResource BoolHide}, RelativeSource={RelativeSource AncestorType=Window}}" />
                           </StackPanel>
                           <Image DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,6,0" RenderOptions.BitmapScalingMode="HighQuality" Source="{Binding ClassIcon}" Visibility="{Binding HasIcon, Converter={StaticResource BoolHide}}" ToolTip="{Binding ClassName}" />
-                          <StackPanel VerticalAlignment="Center">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding DisplayName}" ToolTip="{Binding ClassName}" FontSize="{Binding DataContext.FontMain, RelativeSource={RelativeSource AncestorType=Window}}" />
-                          </StackPanel>
+                          <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding DisplayName}" ToolTip="{Binding ClassName}" FontSize="{Binding DataContext.FontMain, RelativeSource={RelativeSource AncestorType=Window}}" />
                         </DockPanel>
                       </Grid>
                     </Grid>
@@ -394,7 +435,7 @@
                           </TextBlock>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                          <TextBlock FontSize="12" FontWeight="Bold" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="120" VerticalAlignment="Center" Text="{Binding DisplayName}">
+                          <TextBlock FontSize="12" FontWeight="Bold" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="105" VerticalAlignment="Center" Text="{Binding DisplayName}">
                             <TextBlock.Effect>
                               <DropShadowEffect BlurRadius="3" ShadowDepth="1" Opacity="0.95" Color="#000000" />
                             </TextBlock.Effect>

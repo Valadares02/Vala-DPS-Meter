@@ -1701,6 +1701,7 @@ public partial class MainWindow : Window, IComponentConnector, IStyleConnector
 
 	private void ApplyTransparentMode(bool on)
 	{
+		_vm.SetTransparentMode(on);
 		TransparentModeBtn.IsChecked = on;
 		HudTransparentBtn.IsChecked = on;
 		HudLockBtn.IsChecked = _s.LockPosition;

@@ -805,7 +805,7 @@ public sealed class MeterEngine : IDisposable
 		{
 			return;
 		}
-		TryAutoLockPveBoss(encounter, num, targetId);
+		TryAutoLockPveBoss(encounter, num, targetId, timeMs);
 		Entity entity4 = _entities.Get(num);
 		if (entity4 != null && entity4.Kind == EntityKind.Npc && entity4.OwnerId == 0 && !entity4.LooksLikePet)
 		{
@@ -1024,7 +1024,7 @@ public sealed class MeterEngine : IDisposable
 		return _castTable.TryResolve(skill, target, t, out caster);
 	}
 
-	private void TryAutoLockPveBoss(Encounter encounter, uint attackerId, uint targetId)
+	private void TryAutoLockPveBoss(Encounter encounter, uint attackerId, uint targetId, long now)
 	{
 		if (encounter.Closed || _selection != -1 || _viewSession != 0 || _dummyState != 0)
 		{
@@ -1048,7 +1048,7 @@ public sealed class MeterEngine : IDisposable
 		{
 			foreach (Encounter live in _live.Values)
 			{
-				if (live.Index == curLocked && !live.Closed && live.DeathMs == 0L)
+				if (live.Index == curLocked && !live.Closed && live.DeathMs == 0L && live.CurrentHp > 0 && (live.LastDamageMs <= 0L || now - live.LastDamageMs <= 15_000L))
 				{
 					return;
 				}
@@ -3347,7 +3347,21 @@ public sealed class MeterEngine : IDisposable
 				Entity? entity = _entities.Get(ev.SourceId);
 				if (entity != null && entity.Removed)
 				{
-					FinishEncounter(value5, "object_reused", ev.TimeMs);
+					bool sameBossPhaseReposition = !value5.Closed
+						&& value5.DeathMs == 0L
+						&& entity.TemplateId != 0u
+						&& entity.TemplateId == ev.TemplateId
+						&& BossTemplate(ev.SourceId) != 0u
+						&& ev.TargetHpPct > 0 && ev.TargetHpPct < 100;
+					if (sameBossPhaseReposition)
+					{
+						value5.BossPhaseExitMs = null;
+						LogBossDecision(value5, "same_object_reposition", ev.TimeMs);
+					}
+					else
+					{
+						FinishEncounter(value5, "object_reused", ev.TimeMs);
+					}
 				}
 			}
 			_entities.OnNpcSpawn(ev.SourceId, ev.TemplateId, ev.TimeMs);
@@ -3356,6 +3370,10 @@ public sealed class MeterEngine : IDisposable
 			{
 				_entities.AttributeSummon(ev.SourceId, ev.TargetId, ev.TimeMs);
 				_summonsAdopted++;
+			}
+			if (ev.TargetHpPct == 0 && _live.TryGetValue(ev.SourceId, out Encounter deadEnc) && !deadEnc.Closed)
+			{
+				NoteTargetHp(ev.SourceId, 0, ev.TimeMs);
 			}
 			break;
 		}
@@ -3619,6 +3637,9 @@ public sealed class MeterEngine : IDisposable
 			{
 				break;
 			}
+			Entity? dotTgt = _entities.Get(ev.TargetId);
+			bool dotTargetIsFriendlySummon = dotTgt != null && (dotTgt.Kind == EntityKind.Summon
+				|| (dotTgt.Kind == EntityKind.Npc && (dotTgt.OwnerId != 0u || dotTgt.LooksLikePet || (_names != null && _names.IsSummonedName(dotTgt.Name)))));
 			bool flag = false;
 			AttackStatus attackStatus = ev.Status;
 			if (_dotCrit.TryGetValue(DotCritKey(num, ev.TargetId), out var value) & value)
@@ -3627,6 +3648,10 @@ public sealed class MeterEngine : IDisposable
 			}
 			if (TryResolveCaster(num, ev.TargetId, ev.TimeMs, out var caster))
 			{
+				if (dotTargetIsFriendlySummon && !IsPvp(caster))
+				{
+					break;
+				}
 				if (ev.Damage > 0)
 				{
 					PrepareBossDamage(ev.TimeMs, caster, ev.TargetId, ev.TargetHpPct);
@@ -3634,6 +3659,10 @@ public sealed class MeterEngine : IDisposable
 				_dotsAttributed++;
 				ApplyDamage(ev.TimeMs, caster, ev.TargetId, ev.Damage, num, attackStatus | AttackStatus.Estimated);
 				flag |= ProcMine(caster, in ev);
+			}
+			else if (dotTargetIsFriendlySummon)
+			{
+				break;
 			}
 			else if (ev.LogId == 93)
 			{
@@ -4139,6 +4168,7 @@ public sealed class MeterEngine : IDisposable
 			_duelOpponentId = 0u;
 			_duelOpponentName = "";
 			_duelEndedMs = 0L;
+			DoResetDrop();
 #if !PUBLIC_RELEASE
 			_packetRecorder?.OnSessionEnded(_session.Guid);
 #endif
@@ -4200,6 +4230,7 @@ public sealed class MeterEngine : IDisposable
 		_duelOpponentName = "";
 		_duelEndedMs = 0L;
 		_confirmedDeathMs.Clear();
+		DoResetDrop();
 		_viewSession = ((keepViewing && _viewSession == 0) ? _sessions[0].Index : 0);
 	}
 
@@ -4428,6 +4459,10 @@ public sealed class MeterEngine : IDisposable
 		}
 		ObservePlayerHealth(targetId, hp, now);
 		if (targetId == 0 || !_live.TryGetValue(targetId, out Encounter value) || value.Closed)
+		{
+			return;
+		}
+		if (value.DeathMs != 0L && hp > 0 && hp <= 2 && now - value.DeathMs <= 1500L)
 		{
 			return;
 		}
@@ -7127,8 +7162,8 @@ public sealed class MeterEngine : IDisposable
 		{
 			long num4 = ((filter == 0) ? combatantStats2.TotalDamage : combatantStats2.ByTarget.GetValueOrDefault(filter));
 			Entity entity = _entities.Get(num3);
-			bool hasTaken = filter == 0 && combatantStats2.DamageTaken > 0 && (num3 == _entities.SelfId || entity == null || entity.Kind != EntityKind.Npc || entity.LooksLikePet);
-			bool hasCc = filter == 0 && (combatantStats2.CcMs > 0 || (combatantStats2.CcTakenMs > 0 && (num3 == _entities.SelfId || entity == null || entity.Kind != EntityKind.Npc || entity.LooksLikePet)));
+			bool hasTaken = filter == 0 && combatantStats2.DamageTaken > 0 && (num3 == _entities.SelfId || entity == null || (entity.Kind != EntityKind.Npc && entity.Kind != EntityKind.Summon) || entity.LooksLikePet);
+			bool hasCc = filter == 0 && (combatantStats2.CcMs > 0 || (combatantStats2.CcTakenMs > 0 && (num3 == _entities.SelfId || entity == null || (entity.Kind != EntityKind.Npc && entity.Kind != EntityKind.Summon) || entity.LooksLikePet)));
 			if (num4 <= 0 && combatantStats2.Healing <= 0 && !hasTaken && !hasCc)
 			{
 				continue;
@@ -8145,6 +8180,7 @@ public sealed class MeterEngine : IDisposable
 					meterSnapshot.TotalCcTakenMs = bossRows.Where((ActorRow row) => row.Kind != "Npc" || row.OwnerId != 0).Sum((ActorRow row) => row.CcTakenMs);
 					meterSnapshot.InCombat = bossLive && now - bossEnc.LastDamageMs <= _opt.IdleGapMs;
 					meterSnapshot.TargetHpPct = ResolveEncounterTargetHp(bossEnc);
+					PopulateBossTimers(meterSnapshot, bossEnc, now);
 					meterSnapshot.RaidDps = (double)bossTotal / ((double)bossDur / 1000.0);
 					meterSnapshot.Actors = StampScore(bossRows);
 					meterSnapshot.Targets = LiveTargets();
@@ -8225,6 +8261,7 @@ public sealed class MeterEngine : IDisposable
 		meterSnapshot.TotalCcTakenMs = rows.Where((ActorRow row) => row.Kind != "Npc" || row.OwnerId != 0).Sum((ActorRow row) => row.CcTakenMs);
 		meterSnapshot.InCombat = flag && now - encounter.LastDamageMs <= _opt.IdleGapMs;
 		meterSnapshot.TargetHpPct = ResolveEncounterTargetHp(encounter);
+		PopulateBossTimers(meterSnapshot, encounter, now);
 		meterSnapshot.RaidDps = (double)total3 / ((double)num / 1000.0);
 		meterSnapshot.Actors = StampScore(rows);
 		meterSnapshot.Targets = LiveTargets();
@@ -8255,6 +8292,100 @@ public sealed class MeterEngine : IDisposable
 			}
 		}
 		return byte.MaxValue;
+	}
+
+	private void PopulateBossTimers(MeterSnapshot snap, Encounter? bossEnc, long now)
+	{
+		if (bossEnc == null || bossEnc.Closed || bossEnc.DeathMs != 0L)
+		{
+			return;
+		}
+		uint tpl = BossTemplate(bossEnc.TargetId);
+		if (tpl == 0u)
+		{
+			return;
+		}
+		snap.ActiveBossTemplateId = tpl;
+		snap.ShowBossTimers = true;
+		BossEnrageCatalog.TryGet(tpl, out BossEnrageInfo info);
+		if (info.EnrageMs > 0L)
+		{
+			long startMs = (bossEnc.FirstDamageMs > 0L) ? bossEnc.FirstDamageMs : bossEnc.StartMs;
+			if (!string.IsNullOrEmpty(info.SharedGroup))
+			{
+				List<Encounter> ordered = ViewedFights()
+					.OrderBy((Encounter e) => (e.FirstDamageMs > 0L) ? e.FirstDamageMs : e.StartMs)
+					.ToList();
+				long groupStart = 0L;
+				foreach (Encounter e in ordered)
+				{
+					uint eTpl = BossTemplate(e.TargetId);
+					if (eTpl == 0u || !BossEnrageCatalog.TryGet(eTpl, out BossEnrageInfo eInfo) || !string.Equals(eInfo.SharedGroup, info.SharedGroup, StringComparison.Ordinal))
+					{
+						continue;
+					}
+					long eStart = (e.FirstDamageMs > 0L) ? e.FirstDamageMs : e.StartMs;
+					if (now - eStart > info.EnrageMs + 120_000L)
+					{
+						groupStart = 0L;
+						continue;
+					}
+					if (e != bossEnc && BossEnrageCatalog.IsFinalPhaseOfGroup(eTpl) && e.DeathMs != 0L)
+					{
+						groupStart = 0L;
+						continue;
+					}
+					if (groupStart == 0L || eStart < groupStart)
+					{
+						groupStart = eStart;
+					}
+				}
+				if (groupStart > 0L && groupStart < startMs)
+				{
+					startMs = groupStart;
+				}
+			}
+			long elapsedMs = Math.Max(0L, now - startMs);
+			snap.HasBossEnrage = true;
+			snap.BossEnrageTotalMs = info.EnrageMs;
+			snap.BossEnrageRemainingMs = info.EnrageMs - elapsedMs;
+		}
+		long totalDmg = bossEnc.TotalDamage;
+		long durMs = Math.Max(1L, bossEnc.DurationMs(now));
+		double groupDps = (totalDmg > 0L) ? ((double)totalDmg * 1000.0 / (double)durMs) : 0.0;
+		snap.BossGroupDps = groupDps;
+		byte hpPct = snap.TargetHpPct;
+		if (hpPct == 0)
+		{
+			snap.BossKillingInMs = 0L;
+		}
+		else if (hpPct <= 100 && groupDps >= 1.0)
+		{
+			double remainingHp = -1.0;
+			if (hpPct == 100)
+			{
+				remainingHp = (info.MaxHp > 0L) ? Math.Max(0.0, (double)info.MaxHp - (double)totalDmg) : -1.0;
+			}
+			else
+			{
+				double inferredMaxHp = (double)totalDmg * 100.0 / (double)(100 - hpPct);
+				if (info.MaxHp > 0L && (hpPct >= 95 || (inferredMaxHp >= (double)info.MaxHp * 0.65 && inferredMaxHp <= (double)info.MaxHp * 1.35)))
+				{
+					remainingHp = (double)info.MaxHp * ((double)hpPct / 100.0);
+				}
+				else
+				{
+					remainingHp = (double)totalDmg * ((double)hpPct / (double)(100 - hpPct));
+				}
+			}
+			snap.BossKillingInMs = (remainingHp >= 0.0)
+				? (long)Math.Clamp((remainingHp / groupDps) * 1000.0, 0.0, 32_400_000.0)
+				: -1L;
+		}
+		else
+		{
+			snap.BossKillingInMs = -1L;
+		}
 	}
 
 	private IReadOnlyList<ActorRow> StampScore(IReadOnlyList<ActorRow> rows)
